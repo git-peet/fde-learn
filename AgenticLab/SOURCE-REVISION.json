@@ -1,0 +1,28 @@
+{
+  "revision": "c8c00c0",
+  "recordedAt": "2026-12-01",
+  "files": {
+    "adapters/pi/action-scope-gate.mjs": "e29e9f3d238ad6faa78dfbd5215f5412495979ccc6efc2af9dd2d1a4fc012ea3",
+    "adapters/pi/action-scope-policy.mjs": "c4ddcce760e6cb8ec4d768689917314c12c89e043b700ebf6d776a38b4cc56f6",
+    "adapters/pi/knowledge-capture-core.mjs": "16baba9d540b1a84bf8494363e4292227aacfc23140f19ab2eb25482a7b2afa6",
+    "adapters/pi/knowledge-capture-metrics.mjs": "8f665cadc4d2b139c7e6eac75226292c22164a9fb6ef0024e93a3c0be823d801",
+    "adapters/pi/knowledge-capture-tools.mjs": "9bb3be368c30dd9d8f593137727c0fdfd1a182afa8f7a776948eeba6c9c69654",
+    "adapters/pi/knowledge-write-gate.mjs": "32de5a0058c98e6537ac6abd380dd1f5a1f82c73e8955e5d83760a54e5001a3b",
+    "adapters/pi/knowledge-write-gate.ts": "29c9eb69381009bf32b01a970d2f6a77754dad66787d69f7d9f9b476d9cc3e0b",
+    "adapters/pi/knowledge-write-policy.mjs": "66d26e042283a493811edc32c5abfeed740a2dfec630df0cfc9b70e9024ffb65",
+    "adapters/pi/payload-refresh-cli.mjs": "62ba81128358f9db5700a078d76226da55cda8bb64b9cc61f5a3776244a1fda3",
+    "adapters/pi/payload-refresh-policy.mjs": "9c9c392fad90eac6ec2dee6d9aa05e8507c32d9449fc7ee71155afee081c3a6b",
+    "adapters/pi/sensitive-path-policy.mjs": "5ed7c6ca6c2e72e83eb54795f6de156c16779340d4c251e3de479ccec56e3b70",
+    "AGENTS.md": "f7af6d56562fdcd4f218df2cc203d50de5a39e633e686328c440fdad60d96d6a",
+    "brain/knowledge-contract.md": "adfb9dfaa62b0b67aa44e4b552c46f7d19f34fad5fc191e05ea656587c631425",
+    "brain/operating-contract.md": "2aceb06394d30ceb7c0d5d3daf66fe85746f6049056c44ceaf54e64591abfd85",
+    "config/knowledge-capture-policy.template.json": "816d8d09e54f5195c7e71963dc84a135d628bccc06ce45c388161c16a37be306",
+    "prompts/delivery/checkpoint.md": "54c457261cd3c190c7005a0dd9f203141caf71fef712f24dcd15c1f197b53feb",
+    "prompts/delivery/implement.md": "a216971bca111e8c246b56509efc1f0c49b8bc52615c1c4ebb03009359d8e3e3",
+    "prompts/delivery/plan.md": "e1960bb936c29ccea0e8d0999adb242878dd0567641358bf2505d395d68cbee9",
+    "prompts/delivery/premortem.md": "0ecd30a803d8aa09236f3ebdc68aa7aefc5f05dd6a9e5a4c433f7661c1939d0f",
+    "prompts/system/initialize-workspace.md": "d594682158d9267fd8fd4097d45c619f3f4cfc6af2e300c36ee9babbdcadeafa",
+    "prompts/system/refresh-payload.md": "c7718c1f9c1b4133e025aa6030b818793f770837dc6aeccc16b221d4c5d8c37b",
+    "README.md": "3a00ae0ff487e13881e8b00598bb4745fc4a9f37d1e420c8d8aa58b99ab1edf1"
+  }
+}
