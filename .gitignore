@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Local environment files hold credentials. Commit only the examples.
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Generated API client artifacts are rebuilt on demand.
+frontend/openapi.json
+frontend/test-results/
+frontend/playwright-report/
+
+# AgenticLab workspace-owned state (created by initialization, not by the payload)
+AgenticLab/knowledge/records/
+AgenticLab/knowledge-pending/
+AgenticLab/implementation-logs/
+AgenticLab/config/knowledge-capture-policy.json
