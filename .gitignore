@@ -19,8 +19,8 @@ frontend/openapi.json
 frontend/test-results/
 frontend/playwright-report/
 
-# AgenticLab workspace-owned state (created by initialization, not by the payload)
-AgenticLab/knowledge/records/
-AgenticLab/knowledge-pending/
-AgenticLab/implementation-logs/
-AgenticLab/config/knowledge-capture-policy.json
+# Workspace-local AgenticLab installation, Pi wiring, and project knowledge/state.
+# Matches the convention used by the delivery workspaces: this repository tracks the
+# application, not the lab installation.
+/AgenticLab/
+/.pi/
