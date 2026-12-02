@@ -217,6 +217,22 @@ Other observations:
 - **Untouched:** template core (`git diff --exit-code -- backend/app/models.py backend/app/core` exits 0); the only template edit is the router wiring in `backend/app/api/main.py`. No UI, no client regeneration (P2.5), no dependency, no seed change.
 - **Known gaps:** no admin coupon endpoint exists in any PBI yet (coupons are created directly in tests, later by the P5 seed); shipping cost and the €50 free-shipping rule arrive with checkout; an abandoned cart keeps its coupon attached but reserves nothing, which is intentional; `alembic check` accepted the partial unique index without drift.
 
+## Phase 3 — Checkout and payments
+
+### P3.1 Payment-provider boundary, Payment and ProcessedWebhookEvent
+
+- **Boundary:** `backend/app/payments/base.py` defines `PaymentProvider` with exactly `create_payment`, `confirm` and `refund_payment`, typed status enums (`PaymentStatus`, `ConfirmationStatus`, `RefundStatus`) and frozen result dataclasses. Refunds take no amount because only full refunds exist.
+- **Mock:** `backend/app/payments/mock.py` is deterministic and idempotent on all three operations — per order id (`mockpay_<order_id>`, same amount/currency required), per provider event id (`confirm` returns the stored result with `already_processed=True` and nothing changes twice) and per refund-request id (one full refund per payment; a second request reports `already_refunded`). Unknown references report `unknown_payment`; refunding a failed payment fails.
+- **Test cards:** `4242424242424242` confirms as `succeeded`; `4000000000000002` confirms as `failed`; the card value is only read to choose an outcome and never stored.
+- **Out-of-transaction rule (recorded as knowledge):** the provider is **never** called while a database transaction is open. The package docstring and `docs/ARCHITECTURE.md` state the caller sequence (commit the pending order → call the provider → persist in a new transaction), and the rule has a structural guard: `backend/app/payments/base.py`, `mock.py` and `__init__.py` import no database or ORM code, and `backend/tests/payments/test_boundary.py` parses their imports with `ast` and fails if that changes. Only `app/payments/models.py` may know about the ORM.
+- **Tables (one migration `e3b8c5d92f16`, `down_revision d9f2a7c41e58`):** `payment` (`order_id` unique, `provider_reference` unique, `status`/`amount_cents`/`currency` CHECKs, timestamps) and `processed_webhook_event` (append-only, composite unique `(provider, provider_event_id)`, `received_at`).
+- **Deferred on purpose:** `payment.order_id` has **no foreign key** because no `order` table exists until P3.2; nothing can insert a payment before checkout exists, and P3.2's order migration adds the constraint. A model test asserts the absence so the gap stays visible.
+- **Validation:** `bash backend/scripts/test-isolated.sh` → **283 passed** (251 + 32 new: provider contract/idempotency, the boundary import test, table constraints); `bash backend/scripts/test-isolated.sh --migration-check` → *No new upgrade operations detected*, `downgrade e3b8c5d92f16 → d9f2a7c41e58` and `upgrade` back both succeeded, 283 passed again; `cd backend && uv run bash scripts/lint.sh` → mypy (35 files), `ty check` and ruff clean.
+- **Untouched:** template core (`git diff --exit-code -- backend/app/models.py backend/app/core` exits 0); no API route or router wiring; no UI, no client regeneration, no dependency, no config change.
+- **Known gaps:** no settings-based provider selection (the factory returns the mock); the mock's state is per process, so a restart forgets payments while the database's unique `order_id`/`provider_reference` remains the durable guard; provider timeouts/retries are P3.2's concern.
+
+## Open assumptions and next steps
+
 ## Open assumptions and next steps
 
 ## Open assumptions and next steps
@@ -224,4 +240,4 @@ Other observations:
 - The four admin failures may be specific to dev-mode cross-origin serving. Confirm against the template's supported same-origin path before using admin screens as a regression baseline.
 - `.env.example` still lacks `FASTAPI_ENV` and the other settings listed above; editing the template file is a separate, reviewable task.
 - No shop branch and no commit were created for Phase 0.
-- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints; P1.3 added superuser-only admin CRUD; P1.4 added the append-only stock ledger and adjustment endpoint; P1.5 added the deterministic catalogue seed; P1.6 regenerated the client and added the storefront and admin product table, changing the navigation contract so `/` is the shop and the dashboard lives at `/dashboard`. Phase 2 has started: P2.1/P2.2 added addresses, carts, cart items and coupons with owner-scoped endpoints, and deferred coupon reservation to Phase 3 checkout.
+- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints; P1.3 added superuser-only admin CRUD; P1.4 added the append-only stock ledger and adjustment endpoint; P1.5 added the deterministic catalogue seed; P1.6 regenerated the client and added the storefront and admin product table, changing the navigation contract so `/` is the shop and the dashboard lives at `/dashboard`. Phase 2 has started: P2.1/P2.2 added addresses, carts, cart items and coupons with owner-scoped endpoints, and deferred coupon reservation to Phase 3 checkout. Phase 3 has started: P3.1 added the payment-provider boundary, its mock and the payment/webhook tables, with the provider deliberately called outside any database transaction.
