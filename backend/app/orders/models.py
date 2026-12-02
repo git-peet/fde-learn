@@ -18,25 +18,32 @@ import app.catalog.models  # noqa: F401 - registers product for the FK
 import app.shop.models  # noqa: F401 - registers coupon for the FK
 from app.models import get_datetime_utc
 
-ORDER_STATUS_PENDING = "pending"
-ORDER_STATUS_PAID = "paid"
-ORDER_STATUS_CANCELLED = "cancelled"
-ORDER_STATUS_SHIPPED = "shipped"
-ORDER_STATUS_DELIVERED = "delivered"
-ORDER_STATUS_REFUND_REQUESTED = "refund_requested"
-ORDER_STATUS_REFUNDED = "refunded"
-
-# The full planned state machine, so later phases need no migration per status.
-# This PBI only writes pending and cancelled; P4.1 owns the transitions.
-ORDER_STATUSES = (
-    ORDER_STATUS_PENDING,
-    ORDER_STATUS_PAID,
+# The status values and their transitions live in the pure state module; they
+# are re-exported here because the order tables have always published them.
+from app.orders.state import (
     ORDER_STATUS_CANCELLED,
-    ORDER_STATUS_SHIPPED,
     ORDER_STATUS_DELIVERED,
+    ORDER_STATUS_PAID,
+    ORDER_STATUS_PENDING,
     ORDER_STATUS_REFUND_REQUESTED,
     ORDER_STATUS_REFUNDED,
+    ORDER_STATUS_SHIPPED,
+    ORDER_STATUSES,
+    order_status_check,
 )
+
+__all__ = [
+    "ORDER_STATUS_CANCELLED",
+    "ORDER_STATUS_DELIVERED",
+    "ORDER_STATUS_PAID",
+    "ORDER_STATUS_PENDING",
+    "ORDER_STATUS_REFUND_REQUESTED",
+    "ORDER_STATUS_REFUNDED",
+    "ORDER_STATUS_SHIPPED",
+    "ORDER_STATUSES",
+    "Order",
+    "OrderItem",
+]
 
 STOCK_REASON_ORDER_RESERVED = "order_reserved"
 STOCK_REASON_ORDER_CANCELLED = "order_cancelled"
@@ -77,11 +84,7 @@ class Order(SQLModel, table=True):
     )
 
     __table_args__ = (
-        CheckConstraint(
-            "status IN ('pending', 'paid', 'cancelled', 'shipped', "
-            "'delivered', 'refund_requested', 'refunded')",
-            name="ck_order_status",
-        ),
+        CheckConstraint(order_status_check(), name="ck_order_status"),
         CheckConstraint(
             "subtotal_cents >= 0 AND discount_cents >= 0 AND shipping_cents >= 0",
             name="ck_order_amounts_non_negative",

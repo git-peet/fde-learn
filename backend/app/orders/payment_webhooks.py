@@ -38,11 +38,12 @@ from sqlmodel import Session, col, delete, select
 from app.audit.service import record_audit
 from app.models import get_datetime_utc
 from app.orders.checkout import apply_cancellation
-from app.orders.models import (
+from app.orders.models import Order
+from app.orders.state import (
     ORDER_STATUS_CANCELLED,
     ORDER_STATUS_PAID,
     ORDER_STATUS_PENDING,
-    Order,
+    require_transition,
 )
 from app.payments.base import (
     ConfirmationResult,
@@ -155,7 +156,10 @@ def _settle(
         return WebhookOutcome(status="processed", action="none")
 
     if confirmation.status is ConfirmationStatus.SUCCEEDED:
+        # Settlement policy: only a still-pending order can be granted paid.
+        # The state machine is the authority on whether that move is legal.
         if order.status == ORDER_STATUS_PENDING:
+            require_transition(order.status, ORDER_STATUS_PAID)
             payment.status = "succeeded"
             payment.updated_at = now
             order.status = ORDER_STATUS_PAID

@@ -30,7 +30,8 @@ from app.audit.service import record_audit
 from app.core.db import engine
 from app.models import get_datetime_utc
 from app.orders.checkout import apply_cancellation
-from app.orders.models import ORDER_STATUS_PENDING, Order
+from app.orders.models import Order
+from app.orders.state import ORDER_STATUS_PENDING
 
 logger = logging.getLogger(__name__)
 

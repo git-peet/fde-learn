@@ -19,8 +19,6 @@ from sqlmodel import Session, col, select
 from app.catalog.models import Product, StockMovement
 from app.models import get_datetime_utc
 from app.orders.models import (
-    ORDER_STATUS_CANCELLED,
-    ORDER_STATUS_PENDING,
     STOCK_REASON_ORDER_CANCELLED,
     STOCK_REASON_ORDER_RESERVED,
     Order,
@@ -31,6 +29,12 @@ from app.orders.schemas import (
     OrderPublic,
     PaymentPublic,
     ShippingAddressPublic,
+)
+from app.orders.state import (
+    ORDER_STATUS_CANCELLED,
+    ORDER_STATUS_PENDING,
+    CheckoutConflict,
+    require_transition,
 )
 from app.payments.base import PaymentIntent, PaymentProvider
 from app.payments.models import Payment
@@ -44,14 +48,8 @@ from app.shop.models import (
 )
 from app.shop.pricing import line_total_cents, order_totals
 
-
-class CheckoutConflict(Exception):
-    """A checkout precondition failed; nothing was written."""
-
-    def __init__(self, detail: str, status_code: int = 409) -> None:
-        super().__init__(detail)
-        self.detail = detail
-        self.status_code = status_code
+# Re-exported: the checkout route catches this class to answer HTTP 409.
+__all__ = ["CheckoutConflict"]
 
 
 class OrderNotFound(Exception):
@@ -223,7 +221,12 @@ def apply_cancellation(
     Mutates only: the caller owns the transaction. Checkout (P3.2) wraps it in
     ``cancel_order``; the payment webhook (P3.3) calls it inside its own
     transaction so the cancellation lands together with the event marker.
+
+    The state machine is consulted first, so a cancellation the table forbids
+    raises ``InvalidTransition`` (an HTTP 409 conflict) before anything is
+    written.
     """
+    require_transition(order.status, ORDER_STATUS_CANCELLED)
     timestamp = now or get_datetime_utc()
     for item in order_items(session, order.id):
         product = session.get(Product, item.product_id)
