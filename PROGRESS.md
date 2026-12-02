@@ -128,9 +128,20 @@ Other observations:
 - Structure/architecture notes: written in `docs/ARCHITECTURE.md`.
 - Decision taken: the four failures are recorded and adapted to, not investigated further. Phase 0 does not fix template behaviour.
 
+## Phase 1 — Catalogue
+
+### P1.1 Category and Product tables (migration `b7d41c9f2a3e`)
+
+- **Models:** new `backend/app/catalog/models.py` with `CategoryBase`/`Category` and `ProductBase`/`Product`. `backend/app/models.py` is untouched; `backend/app/alembic/env.py` gained one import so Alembic sees the module's metadata.
+- **Migration:** `backend/app/alembic/versions/b7d41c9f2a3e_add_category_and_product.py`, `down_revision = "fe56fa70289e"`, written by hand (autogenerate would connect to the app database). Creates `category` and `product` with UUID primary keys (generated in Python), unique slug indexes (`ix_*_slug`), bounded `VARCHAR` names/slugs, unbounded `TEXT` description, FK `product.category_id → category.id` and self-FK `category.parent_id → category.id`, both `ON DELETE RESTRICT`, CHECK constraints `ck_product_price_cents_non_negative`, `ck_product_stock_qty_non_negative`, `ck_product_currency_eur`, and non-null `created_at`/`updated_at` with `now()` server defaults.
+- **Validation:** `bash backend/scripts/test-isolated.sh` → **72 passed** (58 template + 14 new) in 8.6 s; `bash backend/scripts/test-isolated.sh --migration-check` → `alembic check` reported *No new upgrade operations detected*, then `downgrade b7d41c9f2a3e → fe56fa70289e` and `upgrade` back both succeeded, tests still 72 passed; `uv run bash scripts/lint.sh` → mypy, `ty check` and ruff clean (21 files).
+- **Learning observation:** SQLModel **table** models do not enforce `Field(ge=...)`, `min_length` or `max_length` when an object is constructed; only non-table schema classes validate. Until P1.2 adds API schemas, the database CHECK/UNIQUE/FK constraints are the only guard, so the tests assert them — including raw SQL inserts that bypass the model.
+- **Untouched:** template core (`git diff --exit-code -- backend/app/models.py backend/app/core backend/app/api` exits 0); the four known-failing `admin.spec.ts` tests stayed as accepted and no browser run was needed for this PBI; no dependency, seed, UI or API changes.
+- **Not done yet:** catalogue read endpoints and schemas (P1.2), admin CRUD (P1.3), stock movements (P1.4), seed data (P1.5).
+
 ## Open assumptions and next steps
 
 - The four admin failures may be specific to dev-mode cross-origin serving. Confirm against the template's supported same-origin path before using admin screens as a regression baseline.
 - `.env.example` still lacks `FASTAPI_ENV` and the other settings listed above; editing the template file is a separate, reviewable task.
 - No shop branch and no commit were created for Phase 0.
-- Shop implementation (catalogue onward) has not started.
+- Shop implementation has started with P1.1 (tables + migration only); no catalogue endpoint exists yet.

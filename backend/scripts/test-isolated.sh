@@ -12,12 +12,34 @@
 #
 #   docker compose up -d db mailpit
 #
+# Usage:
+#
+#   bash backend/scripts/test-isolated.sh                  upgrade, then pytest
+#   bash backend/scripts/test-isolated.sh --migration-check
+#                                                          upgrade, alembic check,
+#                                                          downgrade one revision,
+#                                                          upgrade again, then pytest
+#
 # Never use backend/scripts/test.sh, scripts/test.sh or scripts/test-local.sh:
 # they target the application database and run `docker compose down -v`.
 #
 # No `set -x` anywhere: the environment it loads contains credentials.
 
 set -euo pipefail
+
+MIGRATION_CHECK=0
+for arg in "$@"; do
+    case "${arg}" in
+        --migration-check)
+            MIGRATION_CHECK=1
+            ;;
+        *)
+            printf 'test-isolated: unknown argument %s\n' "${arg}" >&2
+            printf 'usage: %s [--migration-check]\n' "$(basename "$0")" >&2
+            exit 2
+            ;;
+    esac
+done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -131,4 +153,13 @@ export DATABASE_URL="${TEST_URL}"
 export FASTAPI_ENV=development
 
 uv run alembic upgrade head
+
+if [ "${MIGRATION_CHECK}" = "1" ]; then
+    printf 'test-isolated: checking model metadata against the migrations\n'
+    uv run alembic check
+    printf 'test-isolated: downgrading one revision and upgrading again\n'
+    uv run alembic downgrade -1
+    uv run alembic upgrade head
+fi
+
 uv run pytest tests/ -q

@@ -22,6 +22,10 @@ fileConfig(config.config_file_name)
 from app.models import SQLModel  # noqa
 from app.core.config import settings # noqa
 
+# Import model modules so their tables are registered in SQLModel.metadata;
+# Alembic can only autogenerate or check what has been imported by now.
+import app.catalog.models  # noqa: F401
+
 target_metadata = SQLModel.metadata
 
 # other values from the config, defined by the needs of env.py,
