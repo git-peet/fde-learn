@@ -168,7 +168,9 @@ def movements(db: Session, product_id: uuid.UUID) -> list[StockMovement]:
 
 def audit_actions(db: Session) -> list[str]:
     db.expire_all()
-    return [row.action for row in db.exec(select(AuditLog)).all()]
+    # Physical row order is not insertion order once other tests free slots.
+    rows = db.exec(select(AuditLog).order_by(col(AuditLog.created_at))).all()
+    return [row.action for row in rows]
 
 
 def open_cart(db: Session, email: str) -> Cart | None:

@@ -57,6 +57,19 @@ class OrderPublic(SQLModel):
     created_at: datetime
 
 
+class OrderTimelineEntryPublic(SQLModel):
+    """One published step in an order's life, derived from its outbox rows."""
+
+    event_type: str
+    created_at: datetime
+
+
+class OrderDetailPublic(OrderPublic):
+    """The single-order view: the order plus what has happened to it so far."""
+
+    timeline: list[OrderTimelineEntryPublic] = Field(default_factory=list)
+
+
 class CheckoutResult(SQLModel):
     """An order plus, when one exists, its payment attempt."""
 

@@ -29,7 +29,8 @@ def shop(db: Session) -> Generator[dict[str, Any]]:
         slug=f"order-read-beans-{suffix}",
         description="Product for order read tests.",
         price_cents=1890,
-        stock_qty=5,
+        # Room for the tests that place several orders in one run.
+        stock_qty=20,
         category_id=category.id,
     )
     db.add(product)
@@ -143,3 +144,131 @@ def test_reading_an_order_requires_authentication(
     client: TestClient, shop: dict[str, Any]
 ) -> None:
     assert client.get(f"{API}/orders/{uuid.uuid4()}").status_code == 401
+
+
+def _order_id(placed: dict[str, Any]) -> uuid.UUID:
+    return uuid.UUID(placed["order"]["id"])
+
+
+def _user_id(client: TestClient, headers: dict[str, str]) -> uuid.UUID:
+    response = client.get(f"{API}/users/me", headers=headers)
+    assert response.status_code == 200, response.text
+    return uuid.UUID(response.json()["id"])
+
+
+def test_the_list_returns_only_the_callers_orders(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    normal_user_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+
+    mine = client.get(f"{API}/orders", headers=superuser_token_headers)
+    assert mine.status_code == 200, mine.text
+    assert [order["id"] for order in mine.json()] == [placed["order"]["id"]]
+
+    theirs = client.get(f"{API}/orders", headers=normal_user_token_headers)
+    assert theirs.status_code == 200, theirs.text
+    assert theirs.json() == []
+
+
+def test_the_list_is_newest_first_with_a_stable_tie_break(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    first = place_order(client, superuser_token_headers, shop["product"].id)
+    second = place_order(client, superuser_token_headers, shop["product"].id)
+
+    first_row = db.get(Order, _order_id(first))
+    second_row = db.get(Order, _order_id(second))
+    assert first_row is not None and second_row is not None
+    second_row.created_at = first_row.created_at
+    db.add(second_row)
+    db.commit()
+
+    listed = client.get(f"{API}/orders", headers=superuser_token_headers).json()
+    assert [order["id"] for order in listed] == [
+        max(first["order"]["id"], second["order"]["id"]),
+        min(first["order"]["id"], second["order"]["id"]),
+    ]
+
+
+def test_the_list_paginates(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = [
+        place_order(client, superuser_token_headers, shop["product"].id)
+        for _ in range(3)
+    ]
+    all_ids = [
+        order["id"]
+        for order in client.get(
+            f"{API}/orders", headers=superuser_token_headers
+        ).json()
+    ]
+    assert len(all_ids) == 3
+
+    page = client.get(
+        f"{API}/orders?skip=0&limit=2", headers=superuser_token_headers
+    )
+    assert [order["id"] for order in page.json()] == all_ids[:2]
+
+    tail = client.get(
+        f"{API}/orders?skip=2&limit=2", headers=superuser_token_headers
+    )
+    assert [order["id"] for order in tail.json()] == all_ids[2:]
+    assert placed  # every order came from checkout
+
+
+def test_the_list_requires_authentication(client: TestClient) -> None:
+    assert client.get(f"{API}/orders").status_code == 401
+
+
+def test_the_detail_includes_the_timeline(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+
+    response = client.get(
+        f"{API}/orders/{placed['order']['id']}", headers=superuser_token_headers
+    )
+    assert response.status_code == 200, response.text
+    timeline = response.json()["timeline"]
+    assert [entry["event_type"] for entry in timeline] == ["order_created"]
+    assert timeline[0]["created_at"]
+
+
+def test_an_order_without_events_has_an_empty_timeline(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+) -> None:
+    # Orders created before P4.2 have no outbox rows and no backfill.
+    legacy = Order(
+        user_id=_user_id(client, superuser_token_headers),
+        status="pending",
+        subtotal_cents=1000,
+        total_cents=1000,
+        shipping_full_name="Sanne de Vries",
+        shipping_line1="Keizersgracht 1",
+        shipping_city="Amsterdam",
+        shipping_postal_code="1015 CJ",
+        shipping_country="NL",
+        idempotency_key=uuid.uuid4().hex,
+    )
+    db.add(legacy)
+    db.commit()
+    db.refresh(legacy)
+
+    response = client.get(
+        f"{API}/orders/{legacy.id}", headers=superuser_token_headers
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["timeline"] == []
