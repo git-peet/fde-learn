@@ -1,4 +1,4 @@
-"""Catalogue table models: Category and Product.
+"""Catalogue table models: Category, Product and StockMovement.
 
 These models live in their own module so the template's ``User``/``Item``
 example in ``app.models`` stays untouched. Alembic only sees tables that are
@@ -92,4 +92,37 @@ class Product(ProductBase, table=True):
             name="ck_product_stock_qty_non_negative",
         ),
         CheckConstraint("currency = 'EUR'", name="ck_product_currency_eur"),
+    )
+
+
+class StockMovement(SQLModel, table=True):
+    """Append-only stock ledger row.
+
+    A movement is never updated or deleted: there is no ``updated_at`` column
+    and nothing exposes a mutation route. ``product_id`` is ``ON DELETE
+    RESTRICT`` so a product that has history cannot be hard-deleted.
+    """
+
+    __tablename__ = "stock_movement"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    product_id: uuid.UUID = Field(
+        foreign_key="product.id", ondelete="RESTRICT", index=True
+    )
+    delta: int
+    reason: str = Field(max_length=32)
+    # No foreign key yet: there is no Order table until Phase 2/3.
+    order_id: uuid.UUID | None = Field(default=None)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_type=DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "delta <> 0",
+            name="ck_stock_movement_delta_non_zero",
+        ),
     )

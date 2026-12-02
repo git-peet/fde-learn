@@ -21,11 +21,12 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, select
 
 from app.api.deps import SessionDep, get_current_active_superuser
-from app.catalog.models import Category, Product
+from app.catalog.models import Category, Product, StockMovement
 from app.catalog.schemas import (
     CategoryAdmin,
     CategoryCreate,
@@ -33,6 +34,9 @@ from app.catalog.schemas import (
     ProductAdmin,
     ProductCreate,
     ProductUpdate,
+    StockAdjustmentCreate,
+    StockAdjustmentResult,
+    StockMovementAdmin,
 )
 from app.models import Message, get_datetime_utc
 
@@ -249,3 +253,64 @@ def delete_product(*, session: SessionDep, product_id: uuid.UUID) -> Message:
     session.delete(product)
     _commit(session, "Product is still referenced")
     return Message(message="Product deleted successfully")
+
+
+@router.post(
+    "/products/{product_id}/stock",
+    response_model=StockAdjustmentResult,
+    status_code=201,
+)
+def adjust_product_stock(
+    *,
+    session: SessionDep,
+    product_id: uuid.UUID,
+    adjustment: StockAdjustmentCreate,
+) -> Any:
+    """Adjust a product's stock and record the change in the ledger.
+
+    The stock update and the ledger insert share one transaction, and the
+    update is guarded in SQL (``stock_qty + delta >= 0``) instead of being a
+    read-modify-write, so two concurrent adjustments cannot drive stock below
+    zero. ``RETURNING`` supplies the new quantity without a second read.
+    """
+    _get_product(session, product_id)
+
+    statement = (
+        update(Product)
+        .where(
+            col(Product.id) == product_id,
+            col(Product.stock_qty) + adjustment.delta >= 0,
+        )
+        .values(
+            stock_qty=col(Product.stock_qty) + adjustment.delta,
+            updated_at=get_datetime_utc(),
+        )
+        .returning(col(Product.stock_qty))
+    )
+    new_quantity = session.exec(statement).scalar_one_or_none()
+
+    if new_quantity is None:
+        session.rollback()
+        current = _get_product(session, product_id)
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Adjustment would make stock negative; "
+                f"current stock is {current.stock_qty}"
+            ),
+        )
+
+    movement = StockMovement(
+        product_id=product_id,
+        delta=adjustment.delta,
+        reason=adjustment.reason.value,
+    )
+    session.add(movement)
+    _commit(session, "The stock movement could not be recorded")
+    session.refresh(movement)
+
+    return StockAdjustmentResult(
+        product_id=product_id,
+        stock_qty=new_quantity,
+        movement=StockMovementAdmin.model_validate(movement),
+    )

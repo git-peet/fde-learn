@@ -8,9 +8,10 @@ and they are the API-boundary validation this catalogue relies on.
 
 import uuid
 from datetime import datetime
+from enum import StrEnum
 from typing import Annotated
 
-from pydantic import StringConstraints
+from pydantic import StringConstraints, field_validator
 from sqlmodel import Field, SQLModel
 
 
@@ -135,3 +136,46 @@ class ProductAdmin(SQLModel):
     category_id: uuid.UUID
     created_at: datetime
     updated_at: datetime
+
+
+class StockReason(StrEnum):
+    """Why stock changed. Later phases add members for order and refund flows."""
+
+    MANUAL_ADJUSTMENT = "manual_adjustment"
+
+
+class StockAdjustmentCreate(SQLModel):
+    """Admin payload for a stock adjustment.
+
+    The delta may be negative; zero is rejected because a movement that changes
+    nothing would only clutter the ledger.
+    """
+
+    delta: int = Field(ge=-1_000_000, le=1_000_000)
+    reason: StockReason = StockReason.MANUAL_ADJUSTMENT
+
+    @field_validator("delta")
+    @classmethod
+    def _reject_zero(cls, value: int) -> int:
+        if value == 0:
+            raise ValueError("delta must not be zero")
+        return value
+
+
+class StockMovementAdmin(SQLModel):
+    """A ledger row as returned to a superuser. There is no updated_at."""
+
+    id: uuid.UUID
+    product_id: uuid.UUID
+    delta: int
+    reason: str
+    order_id: uuid.UUID | None = None
+    created_at: datetime
+
+
+class StockAdjustmentResult(SQLModel):
+    """Result of one stock adjustment: the new quantity and the ledger row."""
+
+    product_id: uuid.UUID
+    stock_qty: int
+    movement: StockMovementAdmin

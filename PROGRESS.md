@@ -162,11 +162,21 @@ Other observations:
 - **No schema change** and **no migration**: the P1.1 columns, unique slug indexes and `RESTRICT` foreign keys already support every write. No dependency change.
 - **Client regeneration still deferred** to P1.6 (prior decision): `frontend/src/client` remains stale for P1.2–P1.4.
 - **Known gaps recorded:** there is no admin **read/list** endpoint, so P1.6's admin product table will need `GET /admin/products` or an `include_inactive` parameter; and an initial `stock_qty` on create writes no `StockMovement`, because that table arrives in P1.4.
-- **Not done yet:** stock movements (P1.4), seed data (P1.5), admin UI and client regeneration (P1.6).
+- **Not done yet:** seed data (P1.5), admin UI and client regeneration (P1.6).
+
+### P1.4 Stock adjustments with an append-only ledger
+
+- **Model and migration:** new `StockMovement` table (`stock_movement`) via migration `c4e5d6f7a8b9` (`down_revision b7d41c9f2a3e`). Columns: `id`, `product_id` (FK → `product.id` `ON DELETE RESTRICT`), `delta` (CHECK `<> 0`), `reason VARCHAR(32)`, nullable `order_id`, `created_at` timestamptz. **No `updated_at`** and no update/delete routes: append-only by construction.
+- **Endpoint:** `POST /api/v1/admin/products/{product_id}/stock` (superuser only, 201) with `{"delta": ±N, "reason": "manual_adjustment"}`. Negative deltas are allowed; `delta == 0` is a 422; `|delta| > 1_000_000` is a 422; an unknown reason is a 422.
+- **Atomicity:** one statement — `UPDATE product SET stock_qty = stock_qty + delta, updated_at = now() WHERE id = :id AND stock_qty + delta >= 0 RETURNING stock_qty` — then the `stock_movement` insert in the same transaction. No row returned means the result would be negative: **409**, nothing written. The new quantity comes from `RETURNING`, so there is no read-modify-write window even for concurrent requests.
+- **Delete interaction:** because of the `RESTRICT` foreign key, a product with movement history can no longer be hard-deleted; the P1.3 handler already returns 409 for that and the product survives.
+- **Validation:** `bash backend/scripts/test-isolated.sh` → **163 passed** (58 template + 14 P1.1 + 32 P1.2 + 41 P1.3 + 18 P1.4); `bash backend/scripts/test-isolated.sh --migration-check` → *No new upgrade operations detected*, `downgrade c4e5d6f7a8b9 → b7d41c9f2a3e` and `upgrade` back both succeeded, 163 passed again; `cd backend && uv run bash scripts/lint.sh` → mypy (24 files), `ty check` and ruff clean.
+- **Known gaps recorded:** an initial `stock_qty` set in P1.3 still writes no opening movement; `order_id` has no foreign key until an `Order` table exists (P2/P3) and the endpoint does not accept it; there is no ledger read endpoint; `reason` has no database CHECK, so the API enum is the gate until later phases add reasons.
+- **Not done yet:** seed data (P1.5), admin UI and client regeneration (P1.6).
 
 ## Open assumptions and next steps
 
 - The four admin failures may be specific to dev-mode cross-origin serving. Confirm against the template's supported same-origin path before using admin screens as a regression baseline.
 - `.env.example` still lacks `FASTAPI_ENV` and the other settings listed above; editing the template file is a separate, reviewable task.
 - No shop branch and no commit were created for Phase 0.
-- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints; P1.3 added superuser-only admin CRUD. The generated frontend client is intentionally stale until P1.6 regenerates it once for P1.2–P1.4.
+- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints; P1.3 added superuser-only admin CRUD; P1.4 added the append-only stock ledger and adjustment endpoint. The generated frontend client is intentionally stale until P1.6 regenerates it once for P1.2–P1.4.
