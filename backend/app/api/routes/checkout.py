@@ -54,6 +54,7 @@ def _start_payment(
             ),
         ) from exc
 
+    recorded = True
     try:
         service.record_payment(session, order, intent)
     except IntegrityError as exc:
@@ -64,6 +65,13 @@ def _start_payment(
                 detail="The payment could not be recorded; please retry.",
             ) from exc
         response.status_code = status.HTTP_200_OK
+        recorded = False
+
+    if recorded:
+        # Transaction 2 is committed; the mock provider may now deliver its own
+        # signed webhook. A failure here is logged by the provider and ignored.
+        service.deliver_confirmation_if_supported(provider, intent)
+        session.refresh(order)
 
     return _result(session, order)
 

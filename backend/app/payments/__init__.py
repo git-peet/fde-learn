@@ -13,10 +13,15 @@ The concrete provider is selected here; a real provider would be configured by
 settings, which this package does not do yet.
 """
 
+from app.core.config import settings
 from app.payments.base import PaymentProvider
+from app.payments.callbacks import HttpWebhookTransport
 from app.payments.mock import MockPaymentProvider
 
-_provider: PaymentProvider = MockPaymentProvider()
+_provider: PaymentProvider = MockPaymentProvider(
+    transport=HttpWebhookTransport(),
+    callback_url=settings.MOCK_PAYMENT_WEBHOOK_URL,
+)
 
 
 def get_payment_provider() -> PaymentProvider:

@@ -32,7 +32,7 @@ from app.orders.schemas import (
     PaymentPublic,
     ShippingAddressPublic,
 )
-from app.payments.base import PaymentIntent
+from app.payments.base import PaymentIntent, PaymentProvider
 from app.payments.models import Payment
 from app.shop.coupons import coupon_problem, release_coupon_use, reserve_coupon_use
 from app.shop.models import (
@@ -305,3 +305,20 @@ def payment_payload(payment: Payment) -> PaymentPublic:
         amount_cents=payment.amount_cents,
         currency=payment.currency,
     )
+
+
+def deliver_confirmation_if_supported(
+    provider: PaymentProvider, intent: PaymentIntent
+) -> bool:
+    """Ask the provider to deliver its own webhook, if it can.
+
+    Delivery is an optional capability: a real provider needs nothing here, the
+    mock posts its own signed callback so a purchase completes without a manual
+    step. This must only be called after the payment row is committed, and it
+    never raises: a failed delivery leaves the order pending for the expiry
+    worker.
+    """
+    deliver = getattr(provider, "deliver_confirmation", None)
+    if not callable(deliver):
+        return False
+    return bool(deliver(intent))

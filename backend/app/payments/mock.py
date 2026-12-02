@@ -15,6 +15,7 @@ provider, and nothing leaks between tests. This module never touches a database
 (see the package docstring).
 """
 
+import logging
 import uuid
 from dataclasses import dataclass, replace
 
@@ -28,6 +29,8 @@ from app.payments.base import (
     RefundStatus,
     WebhookEvent,
 )
+from app.payments.callbacks import WebhookTransport, build_body
+from app.payments.signatures import sign_payload
 
 SUCCESSFUL_TEST_CARD = "4242424242424242"
 FAILING_TEST_CARD = "4000000000000002"
@@ -36,6 +39,8 @@ SUPPORTED_CURRENCY = "EUR"
 # Public mock value used to sign webhook bodies. It is not a credential: a real
 # provider would read its signing secret from settings.
 MOCK_WEBHOOK_SECRET = "mock-webhook-secret-not-a-credential"
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -48,16 +53,29 @@ class _StoredPayment:
 
 
 class MockPaymentProvider:
-    """A deterministic stand-in for a real payment provider."""
+    """A deterministic stand-in for a real payment provider.
+
+    With a transport and a callback URL configured, ``deliver_confirmation``
+    posts the provider's own signed webhook back to the shop, the way a real
+    provider confirms asynchronously. Delivery failures are logged and never
+    raised: the checkout has already committed and the order must stay pending
+    for the expiry worker.
+    """
 
     name = "mock"
     webhook_secret = MOCK_WEBHOOK_SECRET
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        transport: WebhookTransport | None = None,
+        callback_url: str = "",
+    ) -> None:
         self._payments: dict[str, _StoredPayment] = {}
         self._events: dict[str, ConfirmationResult] = {}
         self._refunds: dict[uuid.UUID, RefundResult] = {}
         self._refunded: set[str] = set()
+        self._transport = transport
+        self._callback_url = callback_url
 
     def create_payment(
         self,
@@ -168,3 +186,23 @@ class MockPaymentProvider:
             currency=payment.currency,
             status=PaymentStatus.PENDING,
         )
+
+    def deliver_confirmation(self, intent: PaymentIntent) -> bool:
+        """Post this provider's own signed webhook for ``intent``.
+
+        The event id is deterministic per payment, so a redelivery is rejected
+        by the processed-event marker instead of settling twice.
+        """
+        if self._transport is None or not self._callback_url:
+            return False
+
+        event_id = f"mockevt_{intent.reference}"
+        body = build_body(event_id, intent.reference)
+        signature = sign_payload(self.webhook_secret, body)
+        delivered = self._transport.post(self._callback_url, body, signature)
+        if not delivered:
+            logger.warning(
+                "mock payment callback was not delivered for %s",
+                intent.reference,
+            )
+        return delivered

@@ -169,6 +169,7 @@ FRONTEND_HOST="${FRONTEND_ORIGIN}" \
 SMTP_HOST="localhost" \
 SMTP_PORT="1025" \
 SMTP_TLS="false" \
+MOCK_PAYMENT_WEBHOOK_URL="${BACKEND_ORIGIN}/api/v1/webhooks/payments" \
 uv run fastapi dev app/main.py --port "${BACKEND_PORT}" --no-reload \
     > /tmp/e2e-backend.log 2>&1 &
 BACKEND_PID=$!

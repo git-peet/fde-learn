@@ -47,7 +47,7 @@ def is_forbidden(module: str) -> bool:
     )
 
 
-@pytest.mark.parametrize("filename", ["base.py", "mock.py", "__init__.py"])
+@pytest.mark.parametrize("filename", ["base.py", "mock.py", "callbacks.py", "__init__.py"])
 def test_provider_layer_imports_no_database_code(filename: str) -> None:
     modules = imported_modules(PACKAGE / filename)
 

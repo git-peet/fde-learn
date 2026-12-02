@@ -71,15 +71,17 @@ test("checkout with the success card reaches the confirmation page", async ({
   await expect(
     page.getByRole("heading", { name: "Thank you for your order" }),
   ).toBeVisible()
-  await expect(page.getByText("Payment pending", { exact: true })).toBeVisible()
+  // The mock provider posts its own webhook after checkout commits, so the
+  // order is paid without any manual step.
+  await expect(page.getByText("Paid", { exact: true })).toBeVisible()
   await expect(page.getByText(SEEDED_NAME)).toBeVisible()
 })
 
-test("a declined card still creates a pending order (the decline arrives by webhook)", async ({
+test("a declined card is cancelled by the provider callback", async ({
   page,
 }) => {
-  // The mock provider accepts create_payment for both test cards and only
-  // declines at confirmation time, which the webhook settles (P3.3).
+  // The mock accepts create_payment for both test cards and declines at
+  // confirmation time; its own callback then cancels the order (P3.3/P3.6).
   await addProductFromDetail(page, SEEDED_SLUG)
   await page.goto("/checkout")
   await selectOrCreateAddress(page)
@@ -88,8 +90,9 @@ test("a declined card still creates a pending order (the decline arrives by webh
   await page.getByRole("button", { name: "Pay and place order" }).click()
 
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+\/confirmation$/)
-  await expect(page.getByText("Payment pending", { exact: true })).toBeVisible()
+  await expect(page.getByText("Cancelled", { exact: true })).toBeVisible()
 
+  // A cancelled order does not convert the cart.
   await page.goto("/cart")
   await expect(page.getByText(SEEDED_NAME)).toBeVisible()
 })
