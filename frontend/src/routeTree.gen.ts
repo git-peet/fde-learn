@@ -10,17 +10,28 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
+import { Route as StorefrontRouteImport } from './routes/_storefront'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
-import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
+import { Route as LayoutDashboardRouteImport } from './routes/_layout/dashboard'
 import { Route as LayoutItemsRouteImport } from './routes/_layout/items'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as StorefrontIndexRouteImport } from './routes/_storefront/index'
+import { Route as StorefrontProductsRouteImport } from './routes/_storefront/products'
+import { Route as LayoutAdminIndexRouteImport } from './routes/_layout/admin/index'
+import { Route as LayoutAdminProductsRouteImport } from './routes/_layout/admin/products'
+import { Route as StorefrontProductsIndexRouteImport } from './routes/_storefront/products/index'
+import { Route as StorefrontProductsSlugRouteImport } from './routes/_storefront/products/$slug'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StorefrontRoute = StorefrontRouteImport.update({
+  id: '/_storefront',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -43,14 +54,14 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LayoutIndexRoute = LayoutIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => LayoutRoute,
-} as any)
 const LayoutAdminRoute = LayoutAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutDashboardRoute = LayoutDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutItemsRoute = LayoutItemsRouteImport.update({
@@ -63,38 +74,85 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
+const StorefrontIndexRoute = StorefrontIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StorefrontRoute,
+} as any)
+const StorefrontProductsRoute = StorefrontProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => StorefrontRoute,
+} as any)
+const LayoutAdminIndexRoute = LayoutAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LayoutAdminRoute,
+} as any)
+const LayoutAdminProductsRoute = LayoutAdminProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => LayoutAdminRoute,
+} as any)
+const StorefrontProductsIndexRoute = StorefrontProductsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StorefrontProductsRoute,
+} as any)
+const StorefrontProductsSlugRoute = StorefrontProductsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => StorefrontProductsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof LayoutIndexRoute
+  '/': typeof StorefrontIndexRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/admin': typeof LayoutAdminRoute
+  '/admin': typeof LayoutAdminRouteWithChildren
+  '/dashboard': typeof LayoutDashboardRoute
   '/items': typeof LayoutItemsRoute
   '/settings': typeof LayoutSettingsRoute
+  '/products': typeof StorefrontProductsRouteWithChildren
+  '/admin/products': typeof LayoutAdminProductsRoute
+  '/products/$slug': typeof StorefrontProductsSlugRoute
+  '/admin/': typeof LayoutAdminIndexRoute
+  '/products/': typeof StorefrontProductsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof StorefrontIndexRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/admin': typeof LayoutAdminRoute
+  '/dashboard': typeof LayoutDashboardRoute
   '/items': typeof LayoutItemsRoute
   '/settings': typeof LayoutSettingsRoute
-  '/': typeof LayoutIndexRoute
+  '/admin/products': typeof LayoutAdminProductsRoute
+  '/products/$slug': typeof StorefrontProductsSlugRoute
+  '/admin': typeof LayoutAdminIndexRoute
+  '/products': typeof StorefrontProductsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
+  '/_storefront': typeof StorefrontRouteWithChildren
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/_layout/admin': typeof LayoutAdminRoute
+  '/_layout/admin': typeof LayoutAdminRouteWithChildren
+  '/_layout/dashboard': typeof LayoutDashboardRoute
   '/_layout/items': typeof LayoutItemsRoute
   '/_layout/settings': typeof LayoutSettingsRoute
-  '/_layout/': typeof LayoutIndexRoute
+  '/_storefront/products': typeof StorefrontProductsRouteWithChildren
+  '/_storefront/': typeof StorefrontIndexRoute
+  '/_layout/admin/products': typeof LayoutAdminProductsRoute
+  '/_storefront/products/$slug': typeof StorefrontProductsSlugRoute
+  '/_layout/admin/': typeof LayoutAdminIndexRoute
+  '/_storefront/products/': typeof StorefrontProductsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -105,33 +163,51 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/admin'
+    | '/dashboard'
     | '/items'
     | '/settings'
+    | '/products'
+    | '/admin/products'
+    | '/products/$slug'
+    | '/admin/'
+    | '/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/login'
     | '/recover-password'
     | '/reset-password'
     | '/signup'
-    | '/admin'
+    | '/dashboard'
     | '/items'
     | '/settings'
-    | '/'
+    | '/admin/products'
+    | '/products/$slug'
+    | '/admin'
+    | '/products'
   id:
     | '__root__'
     | '/_layout'
+    | '/_storefront'
     | '/login'
     | '/recover-password'
     | '/reset-password'
     | '/signup'
     | '/_layout/admin'
+    | '/_layout/dashboard'
     | '/_layout/items'
     | '/_layout/settings'
-    | '/_layout/'
+    | '/_storefront/products'
+    | '/_storefront/'
+    | '/_layout/admin/products'
+    | '/_storefront/products/$slug'
+    | '/_layout/admin/'
+    | '/_storefront/products/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
+  StorefrontRoute: typeof StorefrontRouteWithChildren
   LoginRoute: typeof LoginRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -145,6 +221,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof LayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_storefront': {
+      id: '/_storefront'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof StorefrontRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -175,18 +258,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_layout/': {
-      id: '/_layout/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof LayoutIndexRouteImport
-      parentRoute: typeof LayoutRoute
-    }
     '/_layout/admin': {
       id: '/_layout/admin'
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof LayoutAdminRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/dashboard': {
+      id: '/_layout/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof LayoutDashboardRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/items': {
@@ -203,28 +286,112 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_storefront/': {
+      id: '/_storefront/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof StorefrontIndexRouteImport
+      parentRoute: typeof StorefrontRoute
+    }
+    '/_storefront/products': {
+      id: '/_storefront/products'
+      path: '/products'
+      fullPath: '/products'
+      preLoaderRoute: typeof StorefrontProductsRouteImport
+      parentRoute: typeof StorefrontRoute
+    }
+    '/_layout/admin/': {
+      id: '/_layout/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof LayoutAdminIndexRouteImport
+      parentRoute: typeof LayoutAdminRoute
+    }
+    '/_layout/admin/products': {
+      id: '/_layout/admin/products'
+      path: '/products'
+      fullPath: '/admin/products'
+      preLoaderRoute: typeof LayoutAdminProductsRouteImport
+      parentRoute: typeof LayoutAdminRoute
+    }
+    '/_storefront/products/': {
+      id: '/_storefront/products/'
+      path: '/'
+      fullPath: '/products/'
+      preLoaderRoute: typeof StorefrontProductsIndexRouteImport
+      parentRoute: typeof StorefrontProductsRoute
+    }
+    '/_storefront/products/$slug': {
+      id: '/_storefront/products/$slug'
+      path: '/$slug'
+      fullPath: '/products/$slug'
+      preLoaderRoute: typeof StorefrontProductsSlugRouteImport
+      parentRoute: typeof StorefrontProductsRoute
+    }
   }
 }
 
+interface LayoutAdminRouteChildren {
+  LayoutAdminProductsRoute: typeof LayoutAdminProductsRoute
+  LayoutAdminIndexRoute: typeof LayoutAdminIndexRoute
+}
+
+const LayoutAdminRouteChildren: LayoutAdminRouteChildren = {
+  LayoutAdminProductsRoute: LayoutAdminProductsRoute,
+  LayoutAdminIndexRoute: LayoutAdminIndexRoute,
+}
+
+const LayoutAdminRouteWithChildren = LayoutAdminRoute._addFileChildren(
+  LayoutAdminRouteChildren,
+)
+
 interface LayoutRouteChildren {
-  LayoutAdminRoute: typeof LayoutAdminRoute
+  LayoutAdminRoute: typeof LayoutAdminRouteWithChildren
+  LayoutDashboardRoute: typeof LayoutDashboardRoute
   LayoutItemsRoute: typeof LayoutItemsRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
-  LayoutIndexRoute: typeof LayoutIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
-  LayoutAdminRoute: LayoutAdminRoute,
+  LayoutAdminRoute: LayoutAdminRouteWithChildren,
+  LayoutDashboardRoute: LayoutDashboardRoute,
   LayoutItemsRoute: LayoutItemsRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
-  LayoutIndexRoute: LayoutIndexRoute,
 }
 
 const LayoutRouteWithChildren =
   LayoutRoute._addFileChildren(LayoutRouteChildren)
 
+interface StorefrontProductsRouteChildren {
+  StorefrontProductsSlugRoute: typeof StorefrontProductsSlugRoute
+  StorefrontProductsIndexRoute: typeof StorefrontProductsIndexRoute
+}
+
+const StorefrontProductsRouteChildren: StorefrontProductsRouteChildren = {
+  StorefrontProductsSlugRoute: StorefrontProductsSlugRoute,
+  StorefrontProductsIndexRoute: StorefrontProductsIndexRoute,
+}
+
+const StorefrontProductsRouteWithChildren =
+  StorefrontProductsRoute._addFileChildren(StorefrontProductsRouteChildren)
+
+interface StorefrontRouteChildren {
+  StorefrontProductsRoute: typeof StorefrontProductsRouteWithChildren
+  StorefrontIndexRoute: typeof StorefrontIndexRoute
+}
+
+const StorefrontRouteChildren: StorefrontRouteChildren = {
+  StorefrontProductsRoute: StorefrontProductsRouteWithChildren,
+  StorefrontIndexRoute: StorefrontIndexRoute,
+}
+
+const StorefrontRouteWithChildren = StorefrontRoute._addFileChildren(
+  StorefrontRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
+  StorefrontRoute: StorefrontRouteWithChildren,
   LoginRoute: LoginRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,

@@ -751,3 +751,205 @@ def test_deactivating_a_product_hides_it_publicly(
     )
     assert reactivate.status_code == 200
     assert client.get(f"{PUBLIC_URL}/products/{created['slug']}").status_code == 200
+
+
+def test_admin_product_list_requires_authentication(client: TestClient) -> None:
+    response = client.get(f"{ADMIN_URL}/products")
+
+    assert response.status_code == 401
+
+
+def test_admin_product_list_rejects_non_superusers(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    response = client.get(
+        f"{ADMIN_URL}/products", headers=normal_user_token_headers
+    )
+
+    assert response.status_code == 403
+
+
+def test_admin_product_list_includes_inactive_products(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    catalogue: dict[str, Any],
+) -> None:
+    suffix = catalogue["suffix"]
+    active = create_product(
+        client,
+        superuser_token_headers,
+        suffix,
+        catalogue["root"].id,
+        slug=f"alpha-{suffix}",
+        name="Alpha brewer",
+    )
+    inactive = create_product(
+        client,
+        superuser_token_headers,
+        suffix,
+        catalogue["root"].id,
+        slug=f"bravo-{suffix}",
+        name="Bravo brewer",
+    )
+    client.put(
+        f"{ADMIN_URL}/products/{inactive['id']}",
+        headers=superuser_token_headers,
+        json={"is_active": False},
+    )
+
+    response = client.get(
+        f"{ADMIN_URL}/products",
+        headers=superuser_token_headers,
+        params={"limit": 100},
+    )
+
+    assert response.status_code == 200
+    content = response.json()
+    slugs = {row["slug"] for row in content["data"]}
+    assert {active["slug"], inactive["slug"]} <= slugs
+    assert content["count"] >= 2
+    row = next(item for item in content["data"] if item["slug"] == inactive["slug"])
+    assert row["is_active"] is False
+    assert set(row) == {
+        "id",
+        "name",
+        "slug",
+        "description",
+        "price_cents",
+        "currency",
+        "stock_qty",
+        "is_active",
+        "image_url",
+        "category_id",
+        "created_at",
+        "updated_at",
+    }
+
+
+def test_admin_product_list_filters_by_active_state(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    catalogue: dict[str, Any],
+) -> None:
+    suffix = catalogue["suffix"]
+    active = create_product(
+        client,
+        superuser_token_headers,
+        suffix,
+        catalogue["root"].id,
+        slug=f"charlie-{suffix}",
+        name="Charlie brewer",
+    )
+    inactive = create_product(
+        client,
+        superuser_token_headers,
+        suffix,
+        catalogue["root"].id,
+        slug=f"delta-{suffix}",
+        name="Delta brewer",
+    )
+    client.put(
+        f"{ADMIN_URL}/products/{inactive['id']}",
+        headers=superuser_token_headers,
+        json={"is_active": False},
+    )
+
+    only_active = client.get(
+        f"{ADMIN_URL}/products",
+        headers=superuser_token_headers,
+        params={"is_active": True, "limit": 100},
+    ).json()
+    only_inactive = client.get(
+        f"{ADMIN_URL}/products",
+        headers=superuser_token_headers,
+        params={"is_active": False, "limit": 100},
+    ).json()
+
+    active_slugs = {row["slug"] for row in only_active["data"]}
+    inactive_slugs = {row["slug"] for row in only_inactive["data"]}
+
+    assert active["slug"] in active_slugs
+    assert inactive["slug"] not in active_slugs
+    assert inactive["slug"] in inactive_slugs
+    assert active["slug"] not in inactive_slugs
+    assert all(row["is_active"] for row in only_active["data"])
+    assert all(not row["is_active"] for row in only_inactive["data"])
+
+
+def test_admin_product_list_paginates_while_count_stays_filtered(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    catalogue: dict[str, Any],
+) -> None:
+    suffix = catalogue["suffix"]
+    for index in range(3):
+        create_product(
+            client,
+            superuser_token_headers,
+            suffix,
+            catalogue["root"].id,
+            slug=f"page-{index}-{suffix}",
+            name=f"Paged product {index}",
+        )
+
+    first_page = client.get(
+        f"{ADMIN_URL}/products",
+        headers=superuser_token_headers,
+        params={"limit": 1},
+    ).json()
+    second_page = client.get(
+        f"{ADMIN_URL}/products",
+        headers=superuser_token_headers,
+        params={"limit": 1, "skip": 1},
+    ).json()
+    beyond = client.get(
+        f"{ADMIN_URL}/products",
+        headers=superuser_token_headers,
+        params={"limit": 1, "skip": 10_000},
+    ).json()
+
+    assert len(first_page["data"]) == 1
+    assert len(second_page["data"]) == 1
+    assert first_page["data"][0]["id"] != second_page["data"][0]["id"]
+    assert first_page["count"] == second_page["count"] == beyond["count"]
+    assert beyond["data"] == []
+
+
+def test_admin_product_list_orders_by_name(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    catalogue: dict[str, Any],
+) -> None:
+    suffix = catalogue["suffix"]
+    names = ["Zulu grinder", "Alpha kettle", "Mike scale"]
+    for index, name in enumerate(names):
+        create_product(
+            client,
+            superuser_token_headers,
+            suffix,
+            catalogue["root"].id,
+            slug=f"order-{index}-{suffix}",
+            name=name,
+        )
+
+    content = client.get(
+        f"{ADMIN_URL}/products",
+        headers=superuser_token_headers,
+        params={"limit": 100},
+    ).json()
+
+    returned = [row["name"] for row in content["data"]]
+    assert returned == sorted(returned)
+
+
+def test_admin_product_list_rejects_invalid_pagination(
+    client: TestClient, superuser_token_headers: dict[str, str]
+) -> None:
+    for params in ({"limit": 0}, {"limit": 101}, {"skip": -1}):
+        response = client.get(
+            f"{ADMIN_URL}/products",
+            headers=superuser_token_headers,
+            params=params,
+        )
+        assert response.status_code == 422

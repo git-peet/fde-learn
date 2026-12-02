@@ -179,3 +179,10 @@ class StockAdjustmentResult(SQLModel):
     product_id: uuid.UUID
     stock_qty: int
     movement: StockMovementAdmin
+
+
+class ProductsAdmin(SQLModel):
+    """Paginated admin product listing (active and inactive)."""
+
+    data: list[ProductAdmin]
+    count: int

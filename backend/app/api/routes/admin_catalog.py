@@ -18,9 +18,9 @@ constraint never surfaces as a 500.
 """
 
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, select
@@ -33,6 +33,7 @@ from app.catalog.schemas import (
     CategoryUpdate,
     ProductAdmin,
     ProductCreate,
+    ProductsAdmin,
     ProductUpdate,
     StockAdjustmentCreate,
     StockAdjustmentResult,
@@ -205,6 +206,34 @@ def delete_category(*, session: SessionDep, category_id: uuid.UUID) -> Message:
     session.delete(category)
     _commit(session, "Category is still referenced")
     return Message(message="Category deleted successfully")
+
+
+@router.get("/products", response_model=ProductsAdmin)
+def read_products_admin(
+    session: SessionDep,
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    is_active: bool | None = None,
+) -> Any:
+    """List products for the admin table, including inactive ones."""
+    filters: list[Any] = []
+    if is_active is not None:
+        filters.append(col(Product.is_active).is_(is_active))
+
+    count = session.exec(
+        select(func.count()).select_from(Product).where(*filters)
+    ).one()
+    products = session.exec(
+        select(Product)
+        .where(*filters)
+        .order_by(col(Product.name), col(Product.id))
+        .offset(skip)
+        .limit(limit)
+    ).all()
+    return ProductsAdmin(
+        data=[ProductAdmin.model_validate(product) for product in products],
+        count=count,
+    )
 
 
 @router.post("/products", response_model=ProductAdmin, status_code=201)

@@ -35,6 +35,116 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * CategoriesPublic
+ */
+export type CategoriesPublic = {
+    /**
+     * Data
+     */
+    data: Array<CategoryPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * CategoryAdmin
+ *
+ * Category as returned to a superuser, including bookkeeping fields.
+ */
+export type CategoryAdmin = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Parent Id
+     */
+    parent_id?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * CategoryCreate
+ *
+ * Admin payload for creating a category.
+ */
+export type CategoryCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Parent Id
+     */
+    parent_id?: string | null;
+};
+
+/**
+ * CategoryPublic
+ *
+ * A category as exposed by the public catalogue.
+ */
+export type CategoryPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Parent Id
+     */
+    parent_id?: string | null;
+};
+
+/**
+ * CategoryUpdate
+ *
+ * Admin payload for updating a category; every field is optional.
+ */
+export type CategoryUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Slug
+     */
+    slug?: string | null;
+    /**
+     * Parent Id
+     */
+    parent_id?: string | null;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -157,6 +267,307 @@ export type PrivateUserCreate = {
      */
     is_verified?: boolean;
 };
+
+/**
+ * ProductAdmin
+ *
+ * Product as returned to a superuser, including bookkeeping fields.
+ */
+export type ProductAdmin = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Price Cents
+     */
+    price_cents: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Stock Qty
+     */
+    stock_qty: number;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
+     * Category Id
+     */
+    category_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * ProductCreate
+ *
+ * Admin payload for creating a product.
+ */
+export type ProductCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Price Cents
+     */
+    price_cents: number;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Stock Qty
+     */
+    stock_qty?: number;
+    /**
+     * Is Active
+     */
+    is_active?: boolean;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
+     * Category Id
+     */
+    category_id: string;
+};
+
+/**
+ * ProductPublic
+ *
+ * An active product as exposed by the public catalogue.
+ */
+export type ProductPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Price Cents
+     */
+    price_cents: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Stock Qty
+     */
+    stock_qty: number;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
+     * Category Id
+     */
+    category_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * ProductSort
+ *
+ * Allowed sort orders; anything else is rejected with 422.
+ */
+export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'name_asc';
+
+/**
+ * ProductUpdate
+ *
+ * Admin payload for updating a product; every field is optional.
+ */
+export type ProductUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Slug
+     */
+    slug?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Price Cents
+     */
+    price_cents?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Stock Qty
+     */
+    stock_qty?: number | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+};
+
+/**
+ * ProductsAdmin
+ *
+ * Paginated admin product listing (active and inactive).
+ */
+export type ProductsAdmin = {
+    /**
+     * Data
+     */
+    data: Array<ProductAdmin>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * ProductsPublic
+ */
+export type ProductsPublic = {
+    /**
+     * Data
+     */
+    data: Array<ProductPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * StockAdjustmentCreate
+ *
+ * Admin payload for a stock adjustment.
+ *
+ * The delta may be negative; zero is rejected because a movement that changes
+ * nothing would only clutter the ledger.
+ */
+export type StockAdjustmentCreate = {
+    /**
+     * Delta
+     */
+    delta: number;
+    reason?: StockReason;
+};
+
+/**
+ * StockAdjustmentResult
+ *
+ * Result of one stock adjustment: the new quantity and the ledger row.
+ */
+export type StockAdjustmentResult = {
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Stock Qty
+     */
+    stock_qty: number;
+    movement: StockMovementAdmin;
+};
+
+/**
+ * StockMovementAdmin
+ *
+ * A ledger row as returned to a superuser. There is no updated_at.
+ */
+export type StockMovementAdmin = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Delta
+     */
+    delta: number;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Order Id
+     */
+    order_id?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * StockReason
+ *
+ * Why stock changed. Later phases add members for order and refund flows.
+ */
+export type StockReason = 'manual_adjustment';
 
 /**
  * Token
@@ -920,6 +1331,353 @@ export type itemsUpdateItemResponses = {
 };
 
 export type itemsUpdateItemResponse = itemsUpdateItemResponses[keyof itemsUpdateItemResponses];
+
+export type catalogReadCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/categories';
+};
+
+export type catalogReadCategoriesResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoriesPublic;
+};
+
+export type catalogReadCategoriesResponse = catalogReadCategoriesResponses[keyof catalogReadCategoriesResponses];
+
+export type catalogReadProductsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Category
+         */
+        category?: string | null;
+        /**
+         * Min Price Cents
+         *
+         * Price bound in cents
+         */
+        min_price_cents?: number | null;
+        /**
+         * Max Price Cents
+         *
+         * Price bound in cents
+         */
+        max_price_cents?: number | null;
+        /**
+         * In Stock
+         */
+        in_stock?: boolean | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+        sort?: ProductSort;
+        /**
+         * Skip
+         *
+         * Rows to skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         *
+         * Rows to return
+         */
+        limit?: number;
+    };
+    url: '/api/v1/products';
+};
+
+export type catalogReadProductsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogReadProductsError = catalogReadProductsErrors[keyof catalogReadProductsErrors];
+
+export type catalogReadProductsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductsPublic;
+};
+
+export type catalogReadProductsResponse = catalogReadProductsResponses[keyof catalogReadProductsResponses];
+
+export type catalogReadProductData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/v1/products/{slug}';
+};
+
+export type catalogReadProductErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogReadProductError = catalogReadProductErrors[keyof catalogReadProductErrors];
+
+export type catalogReadProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductPublic;
+};
+
+export type catalogReadProductResponse = catalogReadProductResponses[keyof catalogReadProductResponses];
+
+export type adminCatalogCreateCategoryData = {
+    body: CategoryCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/categories';
+};
+
+export type adminCatalogCreateCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminCatalogCreateCategoryError = adminCatalogCreateCategoryErrors[keyof adminCatalogCreateCategoryErrors];
+
+export type adminCatalogCreateCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    201: CategoryAdmin;
+};
+
+export type adminCatalogCreateCategoryResponse = adminCatalogCreateCategoryResponses[keyof adminCatalogCreateCategoryResponses];
+
+export type adminCatalogDeleteCategoryData = {
+    body?: never;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/categories/{category_id}';
+};
+
+export type adminCatalogDeleteCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminCatalogDeleteCategoryError = adminCatalogDeleteCategoryErrors[keyof adminCatalogDeleteCategoryErrors];
+
+export type adminCatalogDeleteCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type adminCatalogDeleteCategoryResponse = adminCatalogDeleteCategoryResponses[keyof adminCatalogDeleteCategoryResponses];
+
+export type adminCatalogUpdateCategoryData = {
+    body: CategoryUpdate;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/categories/{category_id}';
+};
+
+export type adminCatalogUpdateCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminCatalogUpdateCategoryError = adminCatalogUpdateCategoryErrors[keyof adminCatalogUpdateCategoryErrors];
+
+export type adminCatalogUpdateCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoryAdmin;
+};
+
+export type adminCatalogUpdateCategoryResponse = adminCatalogUpdateCategoryResponses[keyof adminCatalogUpdateCategoryResponses];
+
+export type adminCatalogReadProductsAdminData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Is Active
+         */
+        is_active?: boolean | null;
+    };
+    url: '/api/v1/admin/products';
+};
+
+export type adminCatalogReadProductsAdminErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminCatalogReadProductsAdminError = adminCatalogReadProductsAdminErrors[keyof adminCatalogReadProductsAdminErrors];
+
+export type adminCatalogReadProductsAdminResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductsAdmin;
+};
+
+export type adminCatalogReadProductsAdminResponse = adminCatalogReadProductsAdminResponses[keyof adminCatalogReadProductsAdminResponses];
+
+export type adminCatalogCreateProductData = {
+    body: ProductCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/products';
+};
+
+export type adminCatalogCreateProductErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminCatalogCreateProductError = adminCatalogCreateProductErrors[keyof adminCatalogCreateProductErrors];
+
+export type adminCatalogCreateProductResponses = {
+    /**
+     * Successful Response
+     */
+    201: ProductAdmin;
+};
+
+export type adminCatalogCreateProductResponse = adminCatalogCreateProductResponses[keyof adminCatalogCreateProductResponses];
+
+export type adminCatalogDeleteProductData = {
+    body?: never;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/products/{product_id}';
+};
+
+export type adminCatalogDeleteProductErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminCatalogDeleteProductError = adminCatalogDeleteProductErrors[keyof adminCatalogDeleteProductErrors];
+
+export type adminCatalogDeleteProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type adminCatalogDeleteProductResponse = adminCatalogDeleteProductResponses[keyof adminCatalogDeleteProductResponses];
+
+export type adminCatalogUpdateProductData = {
+    body: ProductUpdate;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/products/{product_id}';
+};
+
+export type adminCatalogUpdateProductErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminCatalogUpdateProductError = adminCatalogUpdateProductErrors[keyof adminCatalogUpdateProductErrors];
+
+export type adminCatalogUpdateProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductAdmin;
+};
+
+export type adminCatalogUpdateProductResponse = adminCatalogUpdateProductResponses[keyof adminCatalogUpdateProductResponses];
+
+export type adminCatalogAdjustProductStockData = {
+    body: StockAdjustmentCreate;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/products/{product_id}/stock';
+};
+
+export type adminCatalogAdjustProductStockErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminCatalogAdjustProductStockError = adminCatalogAdjustProductStockErrors[keyof adminCatalogAdjustProductStockErrors];
+
+export type adminCatalogAdjustProductStockResponses = {
+    /**
+     * Successful Response
+     */
+    201: StockAdjustmentResult;
+};
+
+export type adminCatalogAdjustProductStockResponse = adminCatalogAdjustProductStockResponses[keyof adminCatalogAdjustProductStockResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

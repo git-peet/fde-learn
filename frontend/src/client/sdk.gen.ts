@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { adminCatalogAdjustProductStockData, adminCatalogAdjustProductStockErrors, adminCatalogAdjustProductStockResponses, adminCatalogCreateCategoryData, adminCatalogCreateCategoryErrors, adminCatalogCreateCategoryResponses, adminCatalogCreateProductData, adminCatalogCreateProductErrors, adminCatalogCreateProductResponses, adminCatalogDeleteCategoryData, adminCatalogDeleteCategoryErrors, adminCatalogDeleteCategoryResponses, adminCatalogDeleteProductData, adminCatalogDeleteProductErrors, adminCatalogDeleteProductResponses, adminCatalogReadProductsAdminData, adminCatalogReadProductsAdminErrors, adminCatalogReadProductsAdminResponses, adminCatalogUpdateCategoryData, adminCatalogUpdateCategoryErrors, adminCatalogUpdateCategoryResponses, adminCatalogUpdateProductData, adminCatalogUpdateProductErrors, adminCatalogUpdateProductResponses, catalogReadCategoriesData, catalogReadCategoriesResponses, catalogReadProductData, catalogReadProductErrors, catalogReadProductResponses, catalogReadProductsData, catalogReadProductsErrors, catalogReadProductsResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -355,6 +355,186 @@ export class ItemsService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/items/{id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class CatalogService {
+    /**
+     * Read Categories
+     *
+     * List every category with the total category count.
+     */
+    public static readCategories<ThrowOnError extends boolean = true>(options?: Options<catalogReadCategoriesData, ThrowOnError>) {
+        return (options?.client ?? client).get<catalogReadCategoriesResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/categories',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Products
+     *
+     * List active products with filters, deterministic sort and pagination.
+     */
+    public static readProducts<ThrowOnError extends boolean = true>(options?: Options<catalogReadProductsData, ThrowOnError>) {
+        return (options?.client ?? client).get<catalogReadProductsResponses, catalogReadProductsErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/products',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Product
+     *
+     * Return one active product by slug; inactive or missing both 404.
+     */
+    public static readProduct<ThrowOnError extends boolean = true>(options: Options<catalogReadProductData, ThrowOnError>) {
+        return (options.client ?? client).get<catalogReadProductResponses, catalogReadProductErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/products/{slug}',
+            ...options
+        });
+    }
+}
+
+export class AdminCatalogService {
+    /**
+     * Create Category
+     *
+     * Create a category.
+     */
+    public static catalogCreateCategory<ThrowOnError extends boolean = true>(options: Options<adminCatalogCreateCategoryData, ThrowOnError>) {
+        return (options.client ?? client).post<adminCatalogCreateCategoryResponses, adminCatalogCreateCategoryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/categories',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Category
+     *
+     * Delete an empty category; refuse when anything still references it.
+     */
+    public static catalogDeleteCategory<ThrowOnError extends boolean = true>(options: Options<adminCatalogDeleteCategoryData, ThrowOnError>) {
+        return (options.client ?? client).delete<adminCatalogDeleteCategoryResponses, adminCatalogDeleteCategoryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/categories/{category_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Category
+     *
+     * Update a category; only the supplied fields change.
+     */
+    public static catalogUpdateCategory<ThrowOnError extends boolean = true>(options: Options<adminCatalogUpdateCategoryData, ThrowOnError>) {
+        return (options.client ?? client).put<adminCatalogUpdateCategoryResponses, adminCatalogUpdateCategoryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/categories/{category_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Products Admin
+     *
+     * List products for the admin table, including inactive ones.
+     */
+    public static catalogReadProductsAdmin<ThrowOnError extends boolean = true>(options?: Options<adminCatalogReadProductsAdminData, ThrowOnError>) {
+        return (options?.client ?? client).get<adminCatalogReadProductsAdminResponses, adminCatalogReadProductsAdminErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/products',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Product
+     *
+     * Create a product.
+     */
+    public static catalogCreateProduct<ThrowOnError extends boolean = true>(options: Options<adminCatalogCreateProductData, ThrowOnError>) {
+        return (options.client ?? client).post<adminCatalogCreateProductResponses, adminCatalogCreateProductErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/products',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Product
+     *
+     * Delete a product that nothing references yet.
+     */
+    public static catalogDeleteProduct<ThrowOnError extends boolean = true>(options: Options<adminCatalogDeleteProductData, ThrowOnError>) {
+        return (options.client ?? client).delete<adminCatalogDeleteProductResponses, adminCatalogDeleteProductErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/products/{product_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Product
+     *
+     * Update a product; only the supplied fields change.
+     */
+    public static catalogUpdateProduct<ThrowOnError extends boolean = true>(options: Options<adminCatalogUpdateProductData, ThrowOnError>) {
+        return (options.client ?? client).put<adminCatalogUpdateProductResponses, adminCatalogUpdateProductErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/products/{product_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Adjust Product Stock
+     *
+     * Adjust a product's stock and record the change in the ledger.
+     *
+     * The stock update and the ledger insert share one transaction, and the
+     * update is guarded in SQL (``stock_qty + delta >= 0``) instead of being a
+     * read-modify-write, so two concurrent adjustments cannot drive stock below
+     * zero. ``RETURNING`` supplies the new quantity without a second read.
+     */
+    public static catalogAdjustProductStock<ThrowOnError extends boolean = true>(options: Options<adminCatalogAdjustProductStockData, ThrowOnError>) {
+        return (options.client ?? client).post<adminCatalogAdjustProductStockResponses, adminCatalogAdjustProductStockErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/products/{product_id}/stock',
             ...options,
             headers: {
                 'Content-Type': 'application/json',
