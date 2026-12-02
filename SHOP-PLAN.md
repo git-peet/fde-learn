@@ -1,6 +1,7 @@
 # Shop on FastAPI Template — Product and Learning Plan
 
 **Status:** working product brief; implementation has not started under this plan.
+**Task backlog:** [`PBIs-shop.md`](PBIs-shop.md) — each PBI is separately planned and approved.
 **Last updated:** 2026-12-01
 **Workspace:** `/home/peet/Projects/FastAPI-Learn`
 **Current baseline:** full-stack-fastapi-template, initialized with AgenticLab payload `67c0d33`.

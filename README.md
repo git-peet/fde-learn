@@ -1,26 +1,26 @@
 # FastAPI-Learn
 
-A learning workspace. Not a delivery project, not an AgenticLab experiment.
+A learning workspace for building an e-commerce application on the clean full-stack FastAPI template.
+The product is a learning sandbox, not a real merchant deployment or an AgenticLab experiment.
 
-**Goal:** learn Python and database management by making real changes to a real FastAPI application.
-
-- **Curriculum:** [`PBIs.md`](PBIs.md) — 15 PBIs across 7 modules, ordered by concept difficulty.
+- **Product brief:** [`SHOP-PLAN.md`](SHOP-PLAN.md) — scope, architecture, business rules and learning goals.
+- **Implementation backlog:** [`PBIs-shop.md`](PBIs-shop.md) — small, separately planned and gated tasks.
+- **Previous curriculum:** [`PBIs.md`](PBIs.md) — the earlier recipe-domain learning curriculum; superseded for the current project.
 - **Starting point:** clean `full-stack-fastapi-template` (User + Item, 5 Alembic migrations).
-- **Domain:** recipes, chosen because it needs a many-to-many relationship with values on it.
 - **Setup instructions:** [`LOCAL-STARTUP.md`](LOCAL-STARTUP.md).
 
 ## State
 
 | | |
 |---|---|
-| Baseline | clean template, no feature work yet |
-| Application database | empty template schema (5 migrations) |
+| Baseline | clean template, no shop feature work yet |
+| Database baseline | 5 template migrations; Phase 0 will verify local services and tests |
 | Test database | disposable, created per run by `backend/scripts/test-isolated.sh` |
-| `AgenticLab/` | V5.2.0 payload copied in, **not initialized**; inert unless you invoke a command |
+| `AgenticLab/` | V5.2.1 payload initialized; use it for the separately planned/approved shop tasks |
 
 ## First step
 
-Read `PBIs.md`, PBI 1. It is read-only: run the app, call it, then open `psql` and look at the tables.
+Read `PBIs-shop.md`, then plan **P0.1 — Establish the baseline**. Do not start catalogue work until the Phase 0 gate passes.
 
 ## Rules
 
