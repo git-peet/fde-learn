@@ -1,0 +1,104 @@
+# Architecture — FastAPI-Learn
+
+**Status:** Phase 0 stub. The "current template" section is source-verified at commit `a8a689a`. The "planned shop architecture" section is a plan, not implemented code, and must be updated as phases land.
+**Last updated:** 2026-12-02
+**Related:** `SHOP-PLAN.md` (product brief), `PBIs-shop.md` (backlog), `PROGRESS.md` (baseline results), `LOCAL-STARTUP.md` (local setup).
+
+## 1. Current template (verified)
+
+The repository is the full-stack FastAPI template with its `User` + `Item` example, plus learning notes. No shop code exists yet.
+
+### Request path (browser)
+
+```
+Browser
+  └── Vite dev server (frontend/, port 5173 by default)
+        └── React 19 + TanStack Router file routes (frontend/src/routes)
+              └── TanStack Query hooks
+                    └── generated client (frontend/src/client, @hey-api/openapi-ts)
+                          └── axios instance, baseURL = import.meta.env.VITE_API_URL
+```
+
+`frontend/src/main.tsx` builds the axios client with `baseURL: import.meta.env.VITE_API_URL ?? ""`; an empty base URL means "same origin as the page", which is how the Compose deployment serves frontend and API together.
+
+### Request path (backend)
+
+```
+HTTP request
+  └── FastAPI app (backend/app/main.py)
+        ├── CORSMiddleware, allow_origins = [settings.FRONTEND_HOST]   (default http://localhost:5173)
+        ├── api_router under settings.API_V1_STR = "/api/v1"           (backend/app/api/main.py)
+        │     ├── login.py      /login/*            (JWT issuance)
+        │     ├── users.py      /users/*            (self-service + admin user management)
+        │     ├── utils.py      /utils/health-check/
+        │     ├── items.py      /items/*            (template example resource)
+        │     └── private.py    /private/*          (only when FASTAPI_ENV == "development")
+        └── app.frontend("/", directory=backend/app/frontend)   (serves a built frontend, if present)
+```
+
+Route handlers depend on `backend/app/api/deps.py` (session, current user, current active superuser). Request bodies and responses are Pydantic/SQLModel schemas defined alongside the models in `backend/app/models.py`.
+
+### Persistence path
+
+```
+Route handler
+  └── backend/app/crud.py (pure functions: get/create/update/authenticate)
+        └── SQLModel Session (backend/app/core/db.py, lazy engine singleton)
+              └── SQLAlchemy 2.x + psycopg 3
+                    └── PostgreSQL (DATABASE_URL)
+```
+
+- Models: `User` (UUID primary key, unique `email`, `is_superuser`, `hashed_password`, `created_at`, cascade-deleted `items`) and `Item` (`title`, `description`, `owner_id`). Table names come from the class names.
+- Migrations: Alembic, scripts in `backend/app/alembic/versions/`, five revisions from `e2412789c190` (initial models) to `fe56fa70289e` (`created_at` columns). Alembic reads its URL from `settings.DATABASE_URL` (`backend/app/alembic/env.py`), so an environment-variable override redirects migrations.
+- Startup data: `backend/app/initial_data.py` calls `init_db`, which creates the first superuser (and the test user) if missing. It assumes the schema already exists.
+
+### Cross-cutting configuration
+
+- `backend/app/core/config.py` is a pydantic-settings `Settings` that loads `../.env` and gives precedence to real environment variables. It requires `SECRET_KEY`, `FIRST_SUPERUSER`, `FIRST_SUPERUSER_PASSWORD`, `DATABASE_URL`, `PROJECT_NAME`, and refuses the `changethis` placeholders unless `FASTAPI_ENV == "development"`.
+- `backend/app/core/security.py` handles password hashing and JWT creation/verification (`ACCESS_TOKEN_EXPIRE_MINUTES`, 8 days by default).
+- Email is optional and driven by `SMTP_HOST` + `EMAILS_FROM_EMAIL`; Mailpit captures it locally (`compose.override.yml`).
+- Sentry initialises only when `SENTRY_DSN` is set and the environment is not `development`.
+
+### Runtime topology (Compose)
+
+| Service | Image / build | Notes |
+|---|---|---|
+| `db` | `postgres:18` | Database `app`, volume `app-db-data`; host port 5432 from `compose.override.yml` |
+| `mailpit` | `axllent/mailpit` | UI 8025, SMTP 1025 (override only) |
+| `backend` | `backend/Dockerfile` | FastAPI on 8000, `FASTAPI_ENV=development` in the override |
+| `proxy` | `traefik:v3.7` | Routes by `DOMAIN`, dashboard 8090 (override) |
+| `adminer` | `adminer` | Database UI on 8080 |
+| `playwright` | `frontend/Dockerfile.playwright` | Targets the Compose backend and the `app` database (override only) |
+
+`compose.deploy.yml` is the deployment variant; `compose.yml` + `compose.override.yml` are the local-development pair.
+
+### Tests
+
+- Backend: pytest under `backend/tests/` (API routes, CRUD, utilities). `backend/tests/conftest.py` uses the application engine and **deletes `Item` and `User` rows on teardown**, which is why tests must only run through `backend/scripts/test-isolated.sh`.
+- Frontend: Playwright specs under `frontend/tests/`, with an `auth.setup.ts` project that logs in using `FIRST_SUPERUSER` from the root `.env`, and Mailpit helpers for reset-password flows.
+
+### Licence
+
+MIT, Copyright (c) 2019 Sebastián Ramírez (`LICENSE`). The notice must be preserved in derived work.
+
+## 2. Planned shop architecture (not implemented)
+
+Taken from `SHOP-PLAN.md`. Nothing below exists in the code yet; treat it as design intent.
+
+- **Backend modules** under `backend/app/api/routes/` (prefix `/api/v1`), one router per area: catalogue, cart, checkout, orders (+ state machine), refunds, reviews, admin, payments (provider interface + mock), audit.
+- **New tables** extending the untouched `User`: `Category`, `Product`, `Address`, `Cart`, `CartItem`, `Coupon`, `Order`, `OrderItem`, `Payment`, `RefundRequest`, `Review`, `StockMovement`, `AuditLog`, `OutboxEvent`, `ProcessedWebhookEvent`. Money is integer cents with currency `EUR`.
+- **Checkout** uses three transactions: locked row check + pending order + stock reservation; provider `create_payment` outside any transaction; signed webhook marks payment/order paid, writes `AuditLog` (and later `OutboxEvent`) in the same transaction.
+- **Order state machine:** `pending → paid|cancelled`, `paid → shipped|cancelled`, `shipped → delivered`, `{paid,shipped,delivered} → refund_requested → refunded|previous status`. Invalid transitions return 409.
+- **Refund approval saga:** short transaction sets `approving`; provider `refund_payment` outside the transaction; success transaction marks refund/payment/order refunded and records audit + outbox.
+- **One extra local runtime service:** a Compose order-expiry worker running `expire_pending_orders` every minute.
+- **Frontend:** public storefront routes outside the authenticated layout (`/`, `/products`, `/products/$slug`, `/cart`, `/checkout`, `/orders/$id/confirmation`) plus account routes, with admin screens extending the existing dashboard.
+- **Out of scope for the application:** real payments, carriers, multi-currency/language/tenant, variants, marketplace sellers, and any AI runtime (a future AI service is a separate process reading the API and events).
+
+## 3. How to verify this document
+
+- Request path: `backend/app/main.py`, `backend/app/api/main.py`, `backend/app/api/routes/`.
+- Persistence: `backend/app/models.py`, `backend/app/crud.py`, `backend/app/core/db.py`, `backend/app/alembic/versions/`.
+- Configuration: `backend/app/core/config.py`, `.env.example`.
+- Frontend: `frontend/src/main.tsx`, `frontend/src/routes/`, `frontend/src/client/`.
+- Topology: `compose.yml`, `compose.override.yml`, `compose.deploy.yml`.
+- Baseline results and known failures: `PROGRESS.md`.

@@ -1,0 +1,136 @@
+# Progress — Shop on the FastAPI Template
+
+**Workspace:** `/home/peet/Projects/FastAPI-Learn`
+**Purpose:** learning record for the shop work. Phase gates are recorded here; per-PBI learning reviews go in `notes/`.
+**Last updated:** 2026-12-02
+**Baseline commit when this record was written:** `a8a689a` (`docs: record AI support assistant course plan`), clean working tree before Phase 0 changes.
+
+Status vocabulary: **verified** (a command produced this), **observed** (seen in output but not the goal of the check), **assumed** (not yet verified), **blocked**.
+
+## Phase 0 — baseline
+
+### P0.1 Baseline environment (verified)
+
+Toolchain actually used for this baseline:
+
+| Tool | Version | Pinned by |
+|---|---|---|
+| Python | 3.14.8 | `.python-version` (`3.14`), `backend/pyproject.toml` (`>=3.14,<4.0`) |
+| uv | 0.13.7 | mise; workspace root `pyproject.toml` + `uv.lock` |
+| pytest | 9.1.1 | `backend/pyproject.toml` dev group |
+| FastAPI | 0.141.1 | `backend/pyproject.toml` |
+| SQLModel | 0.0.47 | `backend/pyproject.toml` (`>=0.0.46`) |
+| SQLAlchemy | 2.0.51 | transitive via SQLModel |
+| Alembic | 1.20.0 | `backend/pyproject.toml` |
+| psycopg | 3.3.6 | `backend/pyproject.toml` |
+| Pydantic | 2.13.5 | `backend/pyproject.toml` |
+| Node | v26.13.0 | mise |
+| bun | 1.4.4 | mise; `package.json` workspaces (`frontend`, `packages/*`) |
+| React / React DOM | 19.3.0 | `frontend/package.json` |
+| Vite | 8.3.1 | `frontend/package.json` |
+| TanStack Router / Query | 1.170.39 / 5.104.0 | `frontend/package.json` |
+| Tailwind CSS | 4.3.3 | `frontend/package.json` |
+| TypeScript | 6.0.3 | `frontend/package.json` |
+| Biome | 2.5.14 | `frontend/package.json` (lint/format; there is no ESLint) |
+| Playwright | 1.63.0 | `frontend/package.json` (cached browsers: chromium revision 1243) |
+| `@hey-api/openapi-ts` | 0.97.3 | generated client in `frontend/src/client` |
+| Docker | 29.9.2 | host |
+| Docker Compose | 5.6.1 | `compose.yml`, `compose.override.yml` |
+| psql client | 18.6 | host |
+| PostgreSQL (container) | `postgres:18` | `compose.yml` |
+| Mailpit (container) | `axllent/mailpit` | `compose.override.yml` |
+
+Dependencies were installed for this baseline with `uv sync` in `backend/` and `bun install` in `frontend/`. `uv.lock` and `bun.lock` were unchanged by both (verified with `git status --porcelain`).
+
+### Baseline results
+
+| Check | Command | Result |
+|---|---|---|
+| Backend test suite | `bash backend/scripts/test-isolated.sh` | **58 passed**, 0 failed, 55 warnings, 8.58 s. Disposable database `app_test_<pid>_<random>` created, migrated, tested, dropped. |
+| Backend guards | same script with a 60-character database name / an unreachable port | Refusal path exits `2` with the reason; unreachable PostgreSQL exits `1` with `start it with: docker compose up -d db mailpit`. No connection string printed. |
+| Browser suite | `cd frontend && PLAYWRIGHT_BASE_URL=http://localhost:5273 VITE_API_URL=http://localhost:8100 MAILPIT_HOST=http://localhost:8025 bun run test` | **58 passed, 4 failed** of 62 (15.7 s, 8 workers): `tests/admin.spec.ts` lines 21, 45, 69, 99. |
+| Services | `docker compose up -d db mailpit` … `docker compose stop db mailpit` | Both healthy; stopped afterwards; volume kept. |
+| Lab application database | `docker compose up -d db mailpit` created volume `fastapi-learn_app-db-data` | The `app` database held **0 tables** before and after this phase. It was never migrated, seeded or written to. |
+
+Backend warnings are pre-existing and recorded, not fixed: `SECRET_KEY`, `DATABASE_URL` password and `FIRST_SUPERUSER_PASSWORD` are still the documented `changethis` placeholders (the settings module warns in development mode), the JWT HMAC key is 10 bytes, and `backend/app/frontend` does not exist yet (no built frontend).
+
+#### The four browser failures (recorded, not fixed)
+
+All four are admin toast/latency assertions after a successful user mutation (`Create a new user successfully`, `Create a superuser`, `Edit a user successfully`, `Delete a user successfully`):
+
+```
+Error: expect(locator).toBeVisible() failed
+Locator: getByText('User created successfully')
+Expected: visible / Error: element(s) not found / Timeout: 5000ms
+```
+
+Evidence gathered:
+
+- The backend access log for the run shows `POST /api/v1/users/ 200 OK`: the API call succeeds.
+- Playwright's failure snapshot shows the `Add User` dialog still open with the submitted values and `Save` disabled (`mutation.isPending`), and the sonner notifications region empty. `frontend/src/components/Admin/AddUser.tsx` only closes the dialog and shows the toast in `onSuccess`.
+- Reproduced with `--workers=1` and a trace, so it is not worker parallelism.
+- Not investigated further: Phase 0 records the pre-change state and must not silently fix template behaviour.
+
+Working interpretation (assumed, not verified): the mutation promise never settles in the browser in this dev-mode, cross-origin setup (`:5273` → `:8100`), unlike the template's supported same-origin Compose path where the built frontend is served by FastAPI.
+
+**Accepted as the pre-change baseline (decided 2026-12-02):** these four `admin.spec.ts` tests (lines 21, 45, 69, 99) are **known-failing** and are **not to be fixed in Phase 1**. They are the comparison point for later work: any additional browser failure, or any change in these four, is a new signal. Revisit only if a shop PBI touches the admin user-management screens.
+
+#### Execution notes
+
+- The disposable e2e database needed `uv run alembic upgrade head` **before** `uv run python app/initial_data.py`; seeding a fresh database first fails with `relation "user" does not exist`. Recorded because it looks like a code defect but is only an ordering mistake.
+- Playwright was run against a dev-mode Vite server on `:5273` and a backend on `:8100`, because `PLAYWRIGHT_BASE_URL` suppresses Playwright's own `webServer` and the template's Compose `playwright` service targets the application database.
+- No HTML Playwright report was produced: the runs used `--reporter=list`. Failure artifacts are in `frontend/test-results/`.
+
+### P0.2 Template differences from the plan's assumptions
+
+- Stack is **newer than the PBI prose**: Vite 8, TypeScript 6, React 19.3, Tailwind 4, TanStack Router 1.170, FastAPI 0.141.1, SQLModel 0.0.47.
+- **Biome replaces ESLint** for the frontend; `bun run lint` runs `biome check --write --unsafe`.
+- **No Vitest.** The only frontend test runner is Playwright, so `SHOP-PLAN.md`'s "Vitest if present; otherwise skip" resolves to skip.
+- **Python 3.14** is required by `backend/pyproject.toml`, not merely present.
+- **uv workspaces** (root `pyproject.toml` member `backend`) and **bun workspaces** (`frontend`, `packages/*`) mean `.venv/` and `node_modules/` live at the repository root, not inside `backend/` or `frontend/`.
+- Typing is split between **mypy (strict)** and **`ty`**; the template ships both.
+- `Item` and `User` are the only models; **five** Alembic revisions exist (`e2412789c190` … `fe56fa70289e`).
+- The template serves a built frontend from `backend/app/frontend` via `app.frontend("/", directory=...)`; that directory is absent in a source checkout.
+- Mailpit is not in `compose.yml`; it lives in `compose.override.yml`, so it exists only when the override file is used.
+- `docs/` did not exist before this phase; `notes/README.md` describes the per-PBI learning-review format.
+- `README.md` already stated the test database is "created per run by `backend/scripts/test-isolated.sh`" while that file did not exist. It now does, and the statement is true.
+
+### P0.3 `.env.example` review (no files edited)
+
+`backend/app/core/config.py` loads `../.env` with pydantic-settings (`extra="ignore"`), so a process environment variable takes precedence over the file value.
+
+Documented in `.env.example`: `PROJECT_NAME`, `SECRET_KEY`, `FIRST_SUPERUSER`, `FIRST_SUPERUSER_PASSWORD`, `DATABASE_URL`, `STACK_NAME`, `DOMAIN`, `POSTGRES_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAILS_FROM_EMAIL`, `SENTRY_DSN`, `VITE_API_URL`.
+
+Accepted by the code but **not documented in the template**:
+
+- `FASTAPI_ENV` — required to run locally with the `changethis` placeholders (otherwise `_enforce_non_default_secrets` raises) and to mount `backend/app/api/routes/private.py`. `compose.override.yml` sets it; a host-run backend must set it explicitly.
+- `ACCESS_TOKEN_EXPIRE_MINUTES`, `FRONTEND_HOST` (CORS allow-list, default `http://localhost:5173`), `EMAILS_FROM_NAME`, `EMAIL_RESET_TOKEN_EXPIRE_HOURS`, `EMAIL_TEST_USER`, `SMTP_TLS`, `SMTP_SSL`, `API_V1_STR`.
+
+Other observations:
+
+- `frontend/.env.example` is **byte-identical** to the root `.env.example`; it is not a frontend-only template. The frontend reads only `VITE_API_URL` (`frontend/src/main.tsx`).
+- The local `.env` still uses the documented `changethis` placeholders. That is acceptable only for this local lab and must never be reused for a deployment or published.
+- `SMTP_TLS` defaults to `True` in code, but Mailpit does not offer STARTTLS; the Compose backend sets `SMTP_TLS=false`. A host-run backend must do the same.
+
+### P0.4 Product context (hypothetical)
+
+**This is a simulation, not customer discovery or validation.** No real merchant, customer or feedback exists; any "feedback" in this project is invented for learning.
+
+- **Imagined seller:** *Kade Koffie*, a small Amsterdam coffee roaster selling beans and home brewing equipment. Someone roasts, packs and ships by hand, and answers support mail personally.
+- **Imagined customer:** *Sanne*, a home barista who buys beans every few weeks and occasionally a piece of equipment. She shops on her phone, expects to see stock and delivery information, and wants a refund to be simple if an order arrives damaged.
+- **First important workflow:** browse the catalogue → open a product → add it to the cart → check out with the mock payment provider → see an order confirmation → (admin) ship the order → (customer) request a refund, which an admin approves or rejects with a recorded reason.
+- **What "useful" means:** a stranger can complete that purchase end to end from a clean clone with one command plus a seed command, and an admin can reverse the money movement while every state change is visible in an audit trail. Useful is measured against that workflow, not against simulated enthusiasm.
+
+### Phase 0 gate status
+
+- Backend baseline: **green** (58 passed) through the isolated runner.
+- Browser baseline: **accepted baseline** — 58 passed, 4 known-failing `admin.spec.ts` tests recorded above and accepted on 2026-12-02 as the pre-change state. They are not fixed in Phase 0 or Phase 1.
+- Structure/architecture notes: written in `docs/ARCHITECTURE.md`.
+- Decision taken: the four failures are recorded and adapted to, not investigated further. Phase 0 does not fix template behaviour.
+
+## Open assumptions and next steps
+
+- The four admin failures may be specific to dev-mode cross-origin serving. Confirm against the template's supported same-origin path before using admin screens as a regression baseline.
+- `.env.example` still lacks `FASTAPI_ENV` and the other settings listed above; editing the template file is a separate, reviewable task.
+- No shop branch and no commit were created for Phase 0.
+- Shop implementation (catalogue onward) has not started.
