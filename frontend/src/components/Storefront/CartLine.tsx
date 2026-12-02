@@ -45,6 +45,11 @@ export default function CartLine({ item }: CartLineProps) {
 
   const pending = setQuantity.isPending || remove.isPending
   const canDecrease = item.quantity > 1 && !pending
+  // Never offer a quantity the shop cannot supply. An existing line that is
+  // already above stock keeps its quantity: the checkout explains the conflict
+  // instead of silently rewriting the shopper's cart.
+  const maxQuantity = Math.min(99, item.stock_qty)
+  const atStockLimit = item.quantity >= maxQuantity
 
   return (
     <div className="flex flex-col gap-3 border-b py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -58,7 +63,7 @@ export default function CartLine({ item }: CartLineProps) {
         </Link>
         <span className="text-sm text-muted-foreground">
           {formatPriceCents(item.unit_price_cents)} each
-          {item.stock_qty < item.quantity
+          {item.stock_qty <= item.quantity
             ? ` — only ${item.stock_qty} in stock`
             : ""}
         </span>
@@ -84,7 +89,7 @@ export default function CartLine({ item }: CartLineProps) {
             variant="outline"
             size="icon"
             aria-label={`Increase quantity of ${item.name}`}
-            disabled={pending || item.quantity >= 99}
+            disabled={pending || atStockLimit}
             onClick={() => setQuantity.mutate(item.quantity + 1)}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

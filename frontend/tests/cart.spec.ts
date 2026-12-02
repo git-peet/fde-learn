@@ -107,6 +107,19 @@ test("a line can be removed and the empty state appears", async ({ page }) => {
   await expect(page.getByText("Your cart is empty")).toBeVisible()
 })
 
+test("a line cannot exceed the available stock", async ({ page }) => {
+  // "Electric Grinder Pro" is seeded with stock 1.
+  await addProductFromDetail(page, "electric-grinder-pro")
+  await page.goto("/cart")
+
+  await expect(
+    page.getByRole("button", {
+      name: "Increase quantity of Electric Grinder Pro",
+    }),
+  ).toBeDisabled()
+  await expect(page.getByText("only 1 in stock")).toBeVisible()
+})
+
 test("a logged-out visitor sees a log-in prompt instead of the cart", async ({
   page,
 }) => {

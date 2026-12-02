@@ -112,3 +112,75 @@ test("an empty cart cannot be checked out", async ({ page }) => {
     page.getByRole("heading", { name: "Your cart is empty" }),
   ).toBeVisible()
 })
+
+test("checkout explains every missing condition", async ({ page }) => {
+  const headers = await authHeaders(page)
+  const listing = await page.request.get(`${API}/api/v1/addresses`, { headers })
+  for (const address of (await listing.json()).data) {
+    await page.request.delete(`${API}/api/v1/addresses/${address.id}`, {
+      headers,
+    })
+  }
+
+  await addProductFromDetail(page, SEEDED_SLUG)
+  await page.goto("/checkout")
+
+  const blockers = page
+    .getByRole("alert")
+    .filter({ hasText: "Before you can pay" })
+  await expect(blockers.getByText("Choose a shipping address.")).toBeVisible()
+  await expect(
+    blockers.getByText(/must be 16 digits \(you entered 0\)/),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Pay and place order" }),
+  ).toBeDisabled()
+
+  await page.getByLabel("Full name").fill("Sanne de Vries")
+  await page.getByLabel("Address", { exact: true }).fill("Keizersgracht 1")
+  await page.getByLabel("City").fill("Amsterdam")
+  await page.getByLabel("Postal code").fill("1015 CJ")
+  await page.getByRole("button", { name: "Save address" }).click()
+  await expect(page.getByText("Address saved")).toBeVisible()
+
+  await page.getByLabel("Card number").fill("424242424242424")
+  await expect(
+    blockers.getByText(/must be 16 digits \(you entered 15\)/),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Pay and place order" }),
+  ).toBeDisabled()
+})
+
+test("a stock conflict is explained and blocks payment", async ({ page }) => {
+  const headers = await authHeaders(page)
+  const product = await (
+    await page.request.get(`${API}/api/v1/products/espresso-tamper-51mm`)
+  ).json()
+
+  await page.request.post(`${API}/api/v1/cart/items`, {
+    headers,
+    data: { product_id: product.id, quantity: 5 },
+  })
+  // Stock is authoritative at checkout: reduce it after the cart was filled.
+  const adjusted = await page.request.post(
+    `${API}/api/v1/admin/products/${product.id}/stock`,
+    { headers, data: { delta: -4, reason: "manual_adjustment" } },
+  )
+  expect(adjusted.ok()).toBeTruthy()
+
+  await page.goto("/checkout")
+
+  const blockers = page
+    .getByRole("alert")
+    .filter({ hasText: "Before you can pay" })
+  await expect(
+    blockers.getByText(/Only 1 of Espresso Tamper 51 mm in stock/),
+  ).toBeVisible()
+  await expect(
+    blockers.getByRole("link", { name: "Back to cart" }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Pay and place order" }),
+  ).toBeDisabled()
+})

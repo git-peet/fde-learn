@@ -15,6 +15,7 @@ import {
 } from "@/client"
 import { QueryState } from "@/components/Common/QueryState"
 import AddressPicker from "@/components/Storefront/AddressPicker"
+import CheckoutBlockers from "@/components/Storefront/CheckoutBlockers"
 import { formatPriceCents } from "@/components/Storefront/ProductCard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -142,9 +143,33 @@ function CheckoutContent() {
       : FLAT_SHIPPING_CENTS
   const total = discounted + shipping
   const cardIsValid = /^\d{16}$/.test(card)
+  const stockConflicts = cart.items.filter(
+    (item) => item.quantity > item.stock_qty,
+  )
+
+  // Every reason the pay button is disabled, in the shopper's words.
+  const problems: string[] = []
+  if (selectedAddress === null) {
+    problems.push("Choose a shipping address.")
+  }
+  if (!cardIsValid) {
+    problems.push(
+      `The card number must be 16 digits (you entered ${card.length}).`,
+    )
+  }
+  for (const item of stockConflicts) {
+    problems.push(
+      `Only ${item.stock_qty} of ${item.name} in stock — reduce the quantity.`,
+    )
+  }
+  if (cart.items.length === 0) {
+    problems.push("Your cart is empty.")
+  }
+
   const canSubmit =
     selectedAddress !== null &&
     cardIsValid &&
+    stockConflicts.length === 0 &&
     !onSubmit.isPending &&
     cart.items.length > 0
 
@@ -248,6 +273,10 @@ function CheckoutContent() {
               <dd className="tabular-nums">{formatPriceCents(total)}</dd>
             </div>
           </dl>
+          <CheckoutBlockers
+            problems={problems}
+            hasStockConflict={stockConflicts.length > 0}
+          />
           <LoadingButton
             type="button"
             loading={onSubmit.isPending}
