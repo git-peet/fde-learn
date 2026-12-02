@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Minus, Plus } from "lucide-react"
+import { useState } from "react"
 
 import { CartService, CatalogService } from "@/client"
 import { QueryState } from "@/components/Common/QueryState"
@@ -37,14 +38,24 @@ function ProductDetail() {
   const loggedIn = isLoggedIn()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
+  const [quantity, setQuantity] = useState(1)
+
+  // Only signed-in visitors have a server-side cart, so anonymous visitors
+  // never issue this request.
+  const cartQuery = useQuery({
+    queryKey: ["cart"],
+    queryFn: async () => (await CartService.readCart()).data,
+    enabled: loggedIn,
+  })
 
   const addToCart = useMutation({
-    mutationFn: (productId: string) =>
+    mutationFn: (payload: { productId: string; quantity: number }) =>
       CartService.addCartItem({
-        body: { product_id: productId, quantity: 1 },
+        body: { product_id: payload.productId, quantity: payload.quantity },
       }),
     onSuccess: () => {
       showSuccessToast("Added to cart")
+      setQuantity(1)
       queryClient.invalidateQueries({ queryKey: ["cart"] })
     },
     onError: handleError.bind(showErrorToast),
@@ -69,6 +80,17 @@ function ProductDetail() {
       )?.name
     : undefined
   const stock = product ? stockLabel(product.stock_qty) : undefined
+  const cartQuantity =
+    (product
+      ? cartQuery.data?.items.find((item) => item.product_id === product.id)
+          ?.quantity
+      : undefined) ?? 0
+  const remaining = product ? Math.max(0, product.stock_qty - cartQuantity) : 0
+  // Never offer more than the shop can still supply from this page.
+  const maxToAdd = Math.max(1, remaining)
+  const chosenQuantity = Math.min(quantity, maxToAdd)
+  const cartHasAllStock =
+    product !== undefined && product.stock_qty > 0 && remaining === 0
 
   return (
     <div className="flex flex-col gap-6">
@@ -140,15 +162,80 @@ function ProductDetail() {
                 </div>
 
                 {loggedIn ? (
-                  <LoadingButton
-                    type="button"
-                    className="self-start"
-                    loading={addToCart.isPending}
-                    disabled={product.stock_qty <= 0}
-                    onClick={() => addToCart.mutate(product.id)}
-                  >
-                    Add to cart
-                  </LoadingButton>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          aria-label="Decrease quantity"
+                          disabled={
+                            addToCart.isPending ||
+                            chosenQuantity <= 1 ||
+                            remaining <= 0
+                          }
+                          onClick={() =>
+                            setQuantity(Math.max(1, chosenQuantity - 1))
+                          }
+                        >
+                          <Minus className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <span
+                          role="status"
+                          className="w-10 text-center tabular-nums"
+                          aria-label="Quantity to add"
+                        >
+                          {chosenQuantity}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          aria-label="Increase quantity"
+                          disabled={
+                            addToCart.isPending ||
+                            chosenQuantity >= maxToAdd ||
+                            remaining <= 0
+                          }
+                          onClick={() =>
+                            setQuantity(Math.min(maxToAdd, chosenQuantity + 1))
+                          }
+                        >
+                          <Plus className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                      <LoadingButton
+                        type="button"
+                        loading={addToCart.isPending}
+                        disabled={product.stock_qty <= 0 || remaining <= 0}
+                        onClick={() =>
+                          addToCart.mutate({
+                            productId: product.id,
+                            quantity: chosenQuantity,
+                          })
+                        }
+                      >
+                        Add to cart
+                      </LoadingButton>
+                    </div>
+                    {product.stock_qty <= 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        Out of stock.
+                      </p>
+                    ) : cartHasAllStock ? (
+                      <p className="text-sm text-muted-foreground">
+                        All available stock is already in your cart.{" "}
+                        <Link to="/cart" className="underline">
+                          View cart
+                        </Link>
+                      </p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        {remaining} more can be added.
+                      </p>
+                    )}
+                  </div>
                 ) : (
                   <Button asChild variant="outline" className="self-start">
                     <Link to="/login">Log in to add this to your cart</Link>
