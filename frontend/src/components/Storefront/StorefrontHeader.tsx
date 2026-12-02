@@ -1,10 +1,20 @@
+import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { ShoppingCart } from "lucide-react"
 
+import { CartService } from "@/client"
 import { Logo } from "@/components/Common/Logo"
 import { isLoggedIn } from "@/hooks/useAuth"
 
 export default function StorefrontHeader() {
   const loggedIn = isLoggedIn()
+
+  const cartQuery = useQuery({
+    queryKey: ["cart"],
+    queryFn: async () => (await CartService.readCart()).data,
+    enabled: loggedIn,
+  })
+  const cartCount = cartQuery.data?.item_count ?? 0
 
   return (
     <header className="border-b">
@@ -29,6 +39,21 @@ export default function StorefrontHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-4">
+          {loggedIn ? (
+            <Link
+              to="/cart"
+              className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+              aria-label={`Cart, ${cartCount} item${cartCount === 1 ? "" : "s"}`}
+            >
+              <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+              Cart
+              {cartCount > 0 ? (
+                <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+                  {cartCount}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
           {loggedIn ? (
             <Link
               to="/dashboard"

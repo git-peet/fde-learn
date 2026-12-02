@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { adminCatalogAdjustProductStockData, adminCatalogAdjustProductStockErrors, adminCatalogAdjustProductStockResponses, adminCatalogCreateCategoryData, adminCatalogCreateCategoryErrors, adminCatalogCreateCategoryResponses, adminCatalogCreateProductData, adminCatalogCreateProductErrors, adminCatalogCreateProductResponses, adminCatalogDeleteCategoryData, adminCatalogDeleteCategoryErrors, adminCatalogDeleteCategoryResponses, adminCatalogDeleteProductData, adminCatalogDeleteProductErrors, adminCatalogDeleteProductResponses, adminCatalogReadProductsAdminData, adminCatalogReadProductsAdminErrors, adminCatalogReadProductsAdminResponses, adminCatalogUpdateCategoryData, adminCatalogUpdateCategoryErrors, adminCatalogUpdateCategoryResponses, adminCatalogUpdateProductData, adminCatalogUpdateProductErrors, adminCatalogUpdateProductResponses, catalogReadCategoriesData, catalogReadCategoriesResponses, catalogReadProductData, catalogReadProductErrors, catalogReadProductResponses, catalogReadProductsData, catalogReadProductsErrors, catalogReadProductsResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { addressesCreateAddressData, addressesCreateAddressErrors, addressesCreateAddressResponses, addressesDeleteAddressData, addressesDeleteAddressErrors, addressesDeleteAddressResponses, addressesReadAddressesData, addressesReadAddressesResponses, addressesUpdateAddressData, addressesUpdateAddressErrors, addressesUpdateAddressResponses, adminCatalogAdjustProductStockData, adminCatalogAdjustProductStockErrors, adminCatalogAdjustProductStockResponses, adminCatalogCreateCategoryData, adminCatalogCreateCategoryErrors, adminCatalogCreateCategoryResponses, adminCatalogCreateProductData, adminCatalogCreateProductErrors, adminCatalogCreateProductResponses, adminCatalogDeleteCategoryData, adminCatalogDeleteCategoryErrors, adminCatalogDeleteCategoryResponses, adminCatalogDeleteProductData, adminCatalogDeleteProductErrors, adminCatalogDeleteProductResponses, adminCatalogReadProductsAdminData, adminCatalogReadProductsAdminErrors, adminCatalogReadProductsAdminResponses, adminCatalogUpdateCategoryData, adminCatalogUpdateCategoryErrors, adminCatalogUpdateCategoryResponses, adminCatalogUpdateProductData, adminCatalogUpdateProductErrors, adminCatalogUpdateProductResponses, cartAddCartItemData, cartAddCartItemErrors, cartAddCartItemResponses, cartApplyCouponData, cartApplyCouponErrors, cartApplyCouponResponses, cartDeleteCartItemData, cartDeleteCartItemErrors, cartDeleteCartItemResponses, cartReadCartData, cartReadCartResponses, cartRemoveCouponData, cartRemoveCouponResponses, cartUpdateCartItemData, cartUpdateCartItemErrors, cartUpdateCartItemResponses, catalogReadCategoriesData, catalogReadCategoriesResponses, catalogReadProductData, catalogReadProductErrors, catalogReadProductResponses, catalogReadProductsData, catalogReadProductsErrors, catalogReadProductsResponses, checkoutCheckoutData, checkoutCheckoutErrors, checkoutCheckoutResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, ordersReadOrderData, ordersReadOrderErrors, ordersReadOrderResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, webhooksPaymentsWebhookData, webhooksPaymentsWebhookErrors, webhooksPaymentsWebhookResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -540,6 +540,221 @@ export class AdminCatalogService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+}
+
+export class AddressesService {
+    /**
+     * Read Addresses
+     *
+     * List the caller's addresses, newest first.
+     */
+    public static readAddresses<ThrowOnError extends boolean = true>(options?: Options<addressesReadAddressesData, ThrowOnError>) {
+        return (options?.client ?? client).get<addressesReadAddressesResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/addresses/',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Address
+     *
+     * Add an address to the caller's address book.
+     */
+    public static createAddress<ThrowOnError extends boolean = true>(options: Options<addressesCreateAddressData, ThrowOnError>) {
+        return (options.client ?? client).post<addressesCreateAddressResponses, addressesCreateAddressErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/addresses/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Address
+     *
+     * Delete one of the caller's addresses.
+     */
+    public static deleteAddress<ThrowOnError extends boolean = true>(options: Options<addressesDeleteAddressData, ThrowOnError>) {
+        return (options.client ?? client).delete<addressesDeleteAddressResponses, addressesDeleteAddressErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/addresses/{address_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Address
+     *
+     * Update one of the caller's addresses.
+     */
+    public static updateAddress<ThrowOnError extends boolean = true>(options: Options<addressesUpdateAddressData, ThrowOnError>) {
+        return (options.client ?? client).put<addressesUpdateAddressResponses, addressesUpdateAddressErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/addresses/{address_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class CartService {
+    /**
+     * Read Cart
+     *
+     * Return the open cart, or an empty placeholder. Never creates a row.
+     */
+    public static readCart<ThrowOnError extends boolean = true>(options?: Options<cartReadCartData, ThrowOnError>) {
+        return (options?.client ?? client).get<cartReadCartResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/cart/',
+            ...options
+        });
+    }
+    
+    /**
+     * Add Cart Item
+     *
+     * Add a product to the cart, or raise its quantity.
+     */
+    public static addCartItem<ThrowOnError extends boolean = true>(options: Options<cartAddCartItemData, ThrowOnError>) {
+        return (options.client ?? client).post<cartAddCartItemResponses, cartAddCartItemErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/cart/items',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Cart Item
+     *
+     * Remove one cart line.
+     */
+    public static deleteCartItem<ThrowOnError extends boolean = true>(options: Options<cartDeleteCartItemData, ThrowOnError>) {
+        return (options.client ?? client).delete<cartDeleteCartItemResponses, cartDeleteCartItemErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/cart/items/{item_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Cart Item
+     *
+     * Set the quantity of one cart line.
+     */
+    public static updateCartItem<ThrowOnError extends boolean = true>(options: Options<cartUpdateCartItemData, ThrowOnError>) {
+        return (options.client ?? client).patch<cartUpdateCartItemResponses, cartUpdateCartItemErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/cart/items/{item_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Remove Coupon
+     *
+     * Detach the coupon from the cart.
+     */
+    public static removeCoupon<ThrowOnError extends boolean = true>(options?: Options<cartRemoveCouponData, ThrowOnError>) {
+        return (options?.client ?? client).delete<cartRemoveCouponResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/cart/coupon',
+            ...options
+        });
+    }
+    
+    /**
+     * Apply Coupon
+     *
+     * Attach a coupon code to the cart. Does not reserve a use.
+     */
+    public static applyCoupon<ThrowOnError extends boolean = true>(options: Options<cartApplyCouponData, ThrowOnError>) {
+        return (options.client ?? client).post<cartApplyCouponResponses, cartApplyCouponErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/cart/coupon',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class CheckoutService {
+    /**
+     * Checkout
+     *
+     * Create a pending order for the cart and start its payment.
+     */
+    public static checkout<ThrowOnError extends boolean = true>(options: Options<checkoutCheckoutData, ThrowOnError>) {
+        return (options.client ?? client).post<checkoutCheckoutResponses, checkoutCheckoutErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/checkout',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class OrdersService {
+    /**
+     * Read Order
+     *
+     * Return one of the caller's orders.
+     */
+    public static readOrder<ThrowOnError extends boolean = true>(options: Options<ordersReadOrderData, ThrowOnError>) {
+        return (options.client ?? client).get<ordersReadOrderResponses, ordersReadOrderErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orders/{order_id}',
+            ...options
+        });
+    }
+}
+
+export class WebhooksService {
+    /**
+     * Payments Webhook
+     *
+     * Settle one provider payment event exactly once.
+     */
+    public static paymentsWebhook<ThrowOnError extends boolean = true>(options?: Options<webhooksPaymentsWebhookData, ThrowOnError>) {
+        return (options?.client ?? client).post<webhooksPaymentsWebhookResponses, webhooksPaymentsWebhookErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/webhooks/payments',
+            ...options
         });
     }
 }

@@ -8,6 +8,7 @@ from app.api.routes import (
     checkout,
     items,
     login,
+    orders,
     private,
     users,
     utils,
@@ -25,6 +26,7 @@ api_router.include_router(admin_catalog.router)
 api_router.include_router(addresses.router)
 api_router.include_router(cart.router)
 api_router.include_router(checkout.router)
+api_router.include_router(orders.router)
 api_router.include_router(webhooks.router)
 
 

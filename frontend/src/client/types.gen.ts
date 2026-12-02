@@ -5,6 +5,128 @@ export type ClientOptions = {
 };
 
 /**
+ * AddressCreate
+ *
+ * Payload for creating an address.
+ */
+export type AddressCreate = {
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Line1
+     */
+    line1: string;
+    /**
+     * Line2
+     */
+    line2?: string | null;
+    /**
+     * City
+     */
+    city: string;
+    /**
+     * Postal Code
+     */
+    postal_code: string;
+    /**
+     * Country
+     */
+    country?: string;
+};
+
+/**
+ * AddressPublic
+ *
+ * An address as returned to its owner.
+ */
+export type AddressPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Line1
+     */
+    line1: string;
+    /**
+     * Line2
+     */
+    line2?: string | null;
+    /**
+     * City
+     */
+    city: string;
+    /**
+     * Postal Code
+     */
+    postal_code: string;
+    /**
+     * Country
+     */
+    country: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * AddressUpdate
+ *
+ * Payload for updating an address; every field is optional.
+ */
+export type AddressUpdate = {
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+    /**
+     * Line1
+     */
+    line1?: string | null;
+    /**
+     * Line2
+     */
+    line2?: string | null;
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
+     * Postal Code
+     */
+    postal_code?: string | null;
+    /**
+     * Country
+     */
+    country?: string | null;
+};
+
+/**
+ * AddressesPublic
+ */
+export type AddressesPublic = {
+    /**
+     * Data
+     */
+    data: Array<AddressPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -32,6 +154,111 @@ export type Body_login_login_access_token = {
      * Client Secret
      */
     client_secret?: string | null;
+};
+
+/**
+ * CartItemCreate
+ */
+export type CartItemCreate = {
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Quantity
+     */
+    quantity?: number;
+};
+
+/**
+ * CartItemPublic
+ *
+ * A cart line with the current product price (not a price snapshot).
+ */
+export type CartItemPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Unit Price Cents
+     */
+    unit_price_cents: number;
+    /**
+     * Quantity
+     */
+    quantity: number;
+    /**
+     * Line Total Cents
+     */
+    line_total_cents: number;
+    /**
+     * Stock Qty
+     */
+    stock_qty: number;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+};
+
+/**
+ * CartItemUpdate
+ */
+export type CartItemUpdate = {
+    /**
+     * Quantity
+     */
+    quantity: number;
+};
+
+/**
+ * CartPublic
+ *
+ * The open cart. ``id`` is null when the user has no cart yet.
+ */
+export type CartPublic = {
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Items
+     */
+    items: Array<CartItemPublic>;
+    /**
+     * Item Count
+     */
+    item_count: number;
+    /**
+     * Subtotal Cents
+     */
+    subtotal_cents: number;
+    /**
+     * Discount Cents
+     */
+    discount_cents: number;
+    /**
+     * Total Cents
+     */
+    total_cents: number;
+    coupon?: CouponPublic | null;
 };
 
 /**
@@ -145,6 +372,74 @@ export type CategoryUpdate = {
 };
 
 /**
+ * CheckoutRequest
+ *
+ * What the client may send: an address and a payment method.
+ *
+ * No money is accepted from the client; totals are computed server-side.
+ */
+export type CheckoutRequest = {
+    /**
+     * Address Id
+     */
+    address_id: string;
+    /**
+     * Payment Method
+     */
+    payment_method: string;
+};
+
+/**
+ * CheckoutResult
+ *
+ * An order plus, when one exists, its payment attempt.
+ */
+export type CheckoutResult = {
+    order: OrderPublic;
+    payment?: PaymentPublic | null;
+};
+
+/**
+ * CouponApply
+ *
+ * Payload for applying a coupon code to the cart.
+ */
+export type CouponApply = {
+    /**
+     * Code
+     */
+    code: string;
+};
+
+/**
+ * CouponPublic
+ *
+ * A coupon as shown inside a cart. Usage counters stay internal.
+ */
+export type CouponPublic = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Discount Type
+     */
+    discount_type: string;
+    /**
+     * Percent Off
+     */
+    percent_off?: number | null;
+    /**
+     * Amount Off Cents
+     */
+    amount_off_cents?: number | null;
+    /**
+     * Valid Until
+     */
+    valid_until?: string | null;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -244,6 +539,99 @@ export type NewPassword = {
      * New Password
      */
     new_password: string;
+};
+
+/**
+ * OrderItemPublic
+ */
+export type OrderItemPublic = {
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Unit Price Cents
+     */
+    unit_price_cents: number;
+    /**
+     * Quantity
+     */
+    quantity: number;
+    /**
+     * Line Total Cents
+     */
+    line_total_cents: number;
+};
+
+/**
+ * OrderPublic
+ */
+export type OrderPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Subtotal Cents
+     */
+    subtotal_cents: number;
+    /**
+     * Discount Cents
+     */
+    discount_cents: number;
+    /**
+     * Shipping Cents
+     */
+    shipping_cents: number;
+    /**
+     * Total Cents
+     */
+    total_cents: number;
+    /**
+     * Coupon Code
+     */
+    coupon_code?: string | null;
+    shipping_address: ShippingAddressPublic;
+    /**
+     * Items
+     */
+    items: Array<OrderItemPublic>;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * PaymentPublic
+ *
+ * What the caller may see about the payment attempt.
+ */
+export type PaymentPublic = {
+    /**
+     * Reference
+     */
+    reference: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Amount Cents
+     */
+    amount_cents: number;
+    /**
+     * Currency
+     */
+    currency: string;
 };
 
 /**
@@ -495,6 +883,38 @@ export type ProductsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * ShippingAddressPublic
+ *
+ * The address snapshot stored on the order.
+ */
+export type ShippingAddressPublic = {
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Line1
+     */
+    line1: string;
+    /**
+     * Line2
+     */
+    line2?: string | null;
+    /**
+     * City
+     */
+    city: string;
+    /**
+     * Postal Code
+     */
+    postal_code: string;
+    /**
+     * Country
+     */
+    country: string;
 };
 
 /**
@@ -1678,6 +2098,341 @@ export type adminCatalogAdjustProductStockResponses = {
 };
 
 export type adminCatalogAdjustProductStockResponse = adminCatalogAdjustProductStockResponses[keyof adminCatalogAdjustProductStockResponses];
+
+export type addressesReadAddressesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/addresses/';
+};
+
+export type addressesReadAddressesResponses = {
+    /**
+     * Successful Response
+     */
+    200: AddressesPublic;
+};
+
+export type addressesReadAddressesResponse = addressesReadAddressesResponses[keyof addressesReadAddressesResponses];
+
+export type addressesCreateAddressData = {
+    body: AddressCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/addresses/';
+};
+
+export type addressesCreateAddressErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type addressesCreateAddressError = addressesCreateAddressErrors[keyof addressesCreateAddressErrors];
+
+export type addressesCreateAddressResponses = {
+    /**
+     * Successful Response
+     */
+    201: AddressPublic;
+};
+
+export type addressesCreateAddressResponse = addressesCreateAddressResponses[keyof addressesCreateAddressResponses];
+
+export type addressesDeleteAddressData = {
+    body?: never;
+    path: {
+        /**
+         * Address Id
+         */
+        address_id: string;
+    };
+    query?: never;
+    url: '/api/v1/addresses/{address_id}';
+};
+
+export type addressesDeleteAddressErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type addressesDeleteAddressError = addressesDeleteAddressErrors[keyof addressesDeleteAddressErrors];
+
+export type addressesDeleteAddressResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type addressesDeleteAddressResponse = addressesDeleteAddressResponses[keyof addressesDeleteAddressResponses];
+
+export type addressesUpdateAddressData = {
+    body: AddressUpdate;
+    path: {
+        /**
+         * Address Id
+         */
+        address_id: string;
+    };
+    query?: never;
+    url: '/api/v1/addresses/{address_id}';
+};
+
+export type addressesUpdateAddressErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type addressesUpdateAddressError = addressesUpdateAddressErrors[keyof addressesUpdateAddressErrors];
+
+export type addressesUpdateAddressResponses = {
+    /**
+     * Successful Response
+     */
+    200: AddressPublic;
+};
+
+export type addressesUpdateAddressResponse = addressesUpdateAddressResponses[keyof addressesUpdateAddressResponses];
+
+export type cartReadCartData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/cart/';
+};
+
+export type cartReadCartResponses = {
+    /**
+     * Successful Response
+     */
+    200: CartPublic;
+};
+
+export type cartReadCartResponse = cartReadCartResponses[keyof cartReadCartResponses];
+
+export type cartAddCartItemData = {
+    body: CartItemCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/cart/items';
+};
+
+export type cartAddCartItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cartAddCartItemError = cartAddCartItemErrors[keyof cartAddCartItemErrors];
+
+export type cartAddCartItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: CartPublic;
+};
+
+export type cartAddCartItemResponse = cartAddCartItemResponses[keyof cartAddCartItemResponses];
+
+export type cartDeleteCartItemData = {
+    body?: never;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cart/items/{item_id}';
+};
+
+export type cartDeleteCartItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cartDeleteCartItemError = cartDeleteCartItemErrors[keyof cartDeleteCartItemErrors];
+
+export type cartDeleteCartItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: CartPublic;
+};
+
+export type cartDeleteCartItemResponse = cartDeleteCartItemResponses[keyof cartDeleteCartItemResponses];
+
+export type cartUpdateCartItemData = {
+    body: CartItemUpdate;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/cart/items/{item_id}';
+};
+
+export type cartUpdateCartItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cartUpdateCartItemError = cartUpdateCartItemErrors[keyof cartUpdateCartItemErrors];
+
+export type cartUpdateCartItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: CartPublic;
+};
+
+export type cartUpdateCartItemResponse = cartUpdateCartItemResponses[keyof cartUpdateCartItemResponses];
+
+export type cartRemoveCouponData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/cart/coupon';
+};
+
+export type cartRemoveCouponResponses = {
+    /**
+     * Successful Response
+     */
+    200: CartPublic;
+};
+
+export type cartRemoveCouponResponse = cartRemoveCouponResponses[keyof cartRemoveCouponResponses];
+
+export type cartApplyCouponData = {
+    body: CouponApply;
+    path?: never;
+    query?: never;
+    url: '/api/v1/cart/coupon';
+};
+
+export type cartApplyCouponErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cartApplyCouponError = cartApplyCouponErrors[keyof cartApplyCouponErrors];
+
+export type cartApplyCouponResponses = {
+    /**
+     * Successful Response
+     */
+    200: CartPublic;
+};
+
+export type cartApplyCouponResponse = cartApplyCouponResponses[keyof cartApplyCouponResponses];
+
+export type checkoutCheckoutData = {
+    body: CheckoutRequest;
+    headers: {
+        /**
+         * Idempotency-Key
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/checkout';
+};
+
+export type checkoutCheckoutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type checkoutCheckoutError = checkoutCheckoutErrors[keyof checkoutCheckoutErrors];
+
+export type checkoutCheckoutResponses = {
+    /**
+     * Successful Response
+     */
+    201: CheckoutResult;
+};
+
+export type checkoutCheckoutResponse = checkoutCheckoutResponses[keyof checkoutCheckoutResponses];
+
+export type ordersReadOrderData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/{order_id}';
+};
+
+export type ordersReadOrderErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type ordersReadOrderError = ordersReadOrderErrors[keyof ordersReadOrderErrors];
+
+export type ordersReadOrderResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrderPublic;
+};
+
+export type ordersReadOrderResponse = ordersReadOrderResponses[keyof ordersReadOrderResponses];
+
+export type webhooksPaymentsWebhookData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Mock-Signature
+         */
+        'X-Mock-Signature'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/webhooks/payments';
+};
+
+export type webhooksPaymentsWebhookErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type webhooksPaymentsWebhookError = webhooksPaymentsWebhookErrors[keyof webhooksPaymentsWebhookErrors];
+
+export type webhooksPaymentsWebhookResponses = {
+    /**
+     * Response Webhooks-Payments Webhook
+     *
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

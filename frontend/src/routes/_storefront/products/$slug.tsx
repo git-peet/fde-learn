@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 
-import { CatalogService } from "@/client"
+import { CartService, CatalogService } from "@/client"
 import { QueryState } from "@/components/Common/QueryState"
 import {
   formatPriceCents,
@@ -10,7 +10,11 @@ import {
 } from "@/components/Storefront/ProductCard"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { LoadingButton } from "@/components/ui/loading-button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { isLoggedIn } from "@/hooks/useAuth"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_storefront/products/$slug")({
   component: ProductDetail,
@@ -30,6 +34,21 @@ function isNotFound(error: unknown): boolean {
 
 function ProductDetail() {
   const { slug } = Route.useParams()
+  const loggedIn = isLoggedIn()
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+
+  const addToCart = useMutation({
+    mutationFn: (productId: string) =>
+      CartService.addCartItem({
+        body: { product_id: productId, quantity: 1 },
+      }),
+    onSuccess: () => {
+      showSuccessToast("Added to cart")
+      queryClient.invalidateQueries({ queryKey: ["cart"] })
+    },
+    onError: handleError.bind(showErrorToast),
+  })
 
   const productQuery = useQuery({
     queryKey: ["product", slug],
@@ -119,6 +138,22 @@ function ProductDetail() {
                     <Badge variant={stock.variant}>{stock.label}</Badge>
                   ) : null}
                 </div>
+
+                {loggedIn ? (
+                  <LoadingButton
+                    type="button"
+                    className="self-start"
+                    loading={addToCart.isPending}
+                    disabled={product.stock_qty <= 0}
+                    onClick={() => addToCart.mutate(product.id)}
+                  >
+                    Add to cart
+                  </LoadingButton>
+                ) : (
+                  <Button asChild variant="outline" className="self-start">
+                    <Link to="/login">Log in to add this to your cart</Link>
+                  </Button>
+                )}
 
                 <div className="flex flex-col gap-3 text-muted-foreground">
                   {product.description
