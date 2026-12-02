@@ -16,6 +16,7 @@ from datetime import datetime
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
+from app.audit.service import record_audit
 from app.catalog.models import Product, StockMovement
 from app.models import get_datetime_utc
 from app.orders.models import (
@@ -36,6 +37,13 @@ from app.orders.state import (
     CheckoutConflict,
     require_transition,
 )
+from app.outbox.events import (
+    CANCELLATION_REASON_PAYMENT_FAILURE,
+    CANCELLATION_REASONS,
+    OUTBOX_ORDER_CANCELLED,
+    OUTBOX_ORDER_CREATED,
+)
+from app.outbox.service import record_outbox_event
 from app.payments.base import PaymentIntent, PaymentProvider
 from app.payments.models import Payment
 from app.shop.coupons import coupon_problem, release_coupon_use, reserve_coupon_use
@@ -187,6 +195,33 @@ def begin_order(
             )
         )
 
+    order_summary = {
+        "subtotal_cents": order.subtotal_cents,
+        "discount_cents": order.discount_cents,
+        "shipping_cents": order.shipping_cents,
+        "total_cents": order.total_cents,
+        "item_count": len(items),
+    }
+    record_audit(
+        session,
+        action=OUTBOX_ORDER_CREATED,
+        entity="order",
+        entity_id=order.id,
+        actor_user_id=order.user_id,
+        data=order_summary,
+    )
+    record_outbox_event(
+        session,
+        event_type=OUTBOX_ORDER_CREATED,
+        entity="order",
+        entity_id=order.id,
+        payload={
+            "order_id": str(order.id),
+            "status": ORDER_STATUS_PENDING,
+            **order_summary,
+        },
+    )
+
     try:
         session.commit()
     except IntegrityError:
@@ -214,7 +249,11 @@ def record_payment(session: Session, order: Order, intent: PaymentIntent) -> Pay
 
 
 def apply_cancellation(
-    session: Session, order: Order, *, now: datetime | None = None
+    session: Session,
+    order: Order,
+    *,
+    reason: str,
+    now: datetime | None = None,
 ) -> Order:
     """Restock, release the coupon and mark the order cancelled.
 
@@ -227,7 +266,12 @@ def apply_cancellation(
     written.
     """
     require_transition(order.status, ORDER_STATUS_CANCELLED)
+    if reason not in CANCELLATION_REASONS:
+        # A programming error, not a client conflict.
+        raise ValueError(f"unknown cancellation reason: {reason}")
+    previous_status = order.status
     timestamp = now or get_datetime_utc()
+    coupon_released = order.coupon_id is not None
     for item in order_items(session, order.id):
         product = session.get(Product, item.product_id)
         if product is None:
@@ -250,14 +294,40 @@ def apply_cancellation(
     order.status = ORDER_STATUS_CANCELLED
     order.updated_at = timestamp
     session.add(order)
+
+    record_outbox_event(
+        session,
+        event_type=OUTBOX_ORDER_CANCELLED,
+        entity="order",
+        entity_id=order.id,
+        payload={
+            "order_id": str(order.id),
+            "reason": reason,
+            "previous_status": previous_status,
+            "coupon_released": coupon_released,
+        },
+    )
     return order
 
 
 def cancel_order(
-    session: Session, order: Order, *, now: datetime | None = None
+    session: Session,
+    order: Order,
+    *,
+    reason: str = CANCELLATION_REASON_PAYMENT_FAILURE,
+    now: datetime | None = None,
 ) -> Order:
     """Transaction 2 (failure): cancel, restock, release and commit."""
-    apply_cancellation(session, order, now=now)
+    previous_status = order.status
+    apply_cancellation(session, order, reason=reason, now=now)
+    record_audit(
+        session,
+        action=OUTBOX_ORDER_CANCELLED,
+        entity="order",
+        entity_id=order.id,
+        actor_user_id=order.user_id,
+        data={"reason": reason, "previous_status": previous_status},
+    )
     session.commit()
     session.refresh(order)
     return order

@@ -27,6 +27,7 @@ from app.core.config import settings # noqa
 import app.audit.models  # noqa: F401
 import app.catalog.models  # noqa: F401
 import app.orders.models  # noqa: F401
+import app.outbox.models  # noqa: F401
 import app.payments.models  # noqa: F401
 import app.shop.models  # noqa: F401
 

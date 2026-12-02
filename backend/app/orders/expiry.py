@@ -32,6 +32,7 @@ from app.models import get_datetime_utc
 from app.orders.checkout import apply_cancellation
 from app.orders.models import Order
 from app.orders.state import ORDER_STATUS_PENDING
+from app.outbox.events import CANCELLATION_REASON_EXPIRY
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,12 @@ def expire_pending_orders(
             skipped += 1
             continue
 
-        apply_cancellation(session, order, now=timestamp)
+        apply_cancellation(
+            session,
+            order,
+            reason=CANCELLATION_REASON_EXPIRY,
+            now=timestamp,
+        )
         record_audit(
             session,
             action=AUDIT_ACTION_ORDER_EXPIRED,

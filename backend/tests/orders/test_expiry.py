@@ -218,7 +218,7 @@ def test_expired_order_is_released_exactly_once(
     assert used_count(db, coupon.id) == 0
     assert [row.delta for row in movements(db, product.id)] == [-1, 1]
     assert movements(db, product.id)[-1].reason == "order_cancelled"
-    assert audit_actions(db) == ["order_expired"]
+    assert audit_actions(db) == ["order_created", "order_expired"]
 
 
 def test_a_recent_order_is_left_alone(
@@ -255,7 +255,7 @@ def test_a_repeat_run_is_harmless(
     assert second.expired == 0
     assert stock_of(db, product.id) == 5
     assert len(movements(db, product.id)) == 2
-    assert audit_actions(db) == ["order_expired"]
+    assert audit_actions(db) == ["order_created", "order_expired"]
 
 
 def test_coupon_use_is_returned(

@@ -45,6 +45,12 @@ from app.orders.state import (
     ORDER_STATUS_PENDING,
     require_transition,
 )
+from app.outbox.events import (
+    CANCELLATION_REASON_PAYMENT_FAILURE,
+    OUTBOX_ORDER_CANCELLED,
+    OUTBOX_ORDER_PAID,
+)
+from app.outbox.service import record_outbox_event
 from app.payments.base import (
     ConfirmationResult,
     ConfirmationStatus,
@@ -167,6 +173,28 @@ def _settle(
             session.add(payment)
             session.add(order)
             _convert_cart(session, order.user_id, now)
+            record_audit(
+                session,
+                action=OUTBOX_ORDER_PAID,
+                entity="order",
+                entity_id=order.id,
+                data={
+                    "payment_id": str(payment.id),
+                    "amount_cents": payment.amount_cents,
+                },
+            )
+            record_outbox_event(
+                session,
+                event_type=OUTBOX_ORDER_PAID,
+                entity="order",
+                entity_id=order.id,
+                payload={
+                    "order_id": str(order.id),
+                    "payment_id": str(payment.id),
+                    "amount_cents": payment.amount_cents,
+                    "currency": payment.currency,
+                },
+            )
             session.commit()
             return WebhookOutcome(status="processed", action="paid")
 
@@ -206,7 +234,20 @@ def _settle(
         payment.status = "failed"
         payment.updated_at = now
         session.add(payment)
-        apply_cancellation(session, order, now=now)
+        previous_status = order.status
+        apply_cancellation(
+            session, order, reason=CANCELLATION_REASON_PAYMENT_FAILURE, now=now
+        )
+        record_audit(
+            session,
+            action=OUTBOX_ORDER_CANCELLED,
+            entity="order",
+            entity_id=order.id,
+            data={
+                "reason": CANCELLATION_REASON_PAYMENT_FAILURE,
+                "previous_status": previous_status,
+            },
+        )
         session.commit()
         return WebhookOutcome(status="processed", action="cancelled")
 

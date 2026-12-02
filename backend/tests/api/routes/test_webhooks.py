@@ -3,7 +3,6 @@
 import json
 import uuid
 from collections.abc import Generator
-from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -416,7 +415,7 @@ def test_late_success_after_cancellation_refunds_once(
 
     order = db.get(Order, uuid.UUID(placed["order"]["id"]))
     assert order is not None
-    apply_cancellation(db, order)
+    apply_cancellation(db, order, reason="payment_failure")
     db.commit()
     after = [
         row.delta
@@ -436,7 +435,9 @@ def test_late_success_after_cancellation_refunds_once(
     assert order_status(db, placed["order"]["id"]) == "cancelled"
     assert payment_status(db, placed["payment"]["reference"]) == "refunded"
     assert stock_of(db, shop["product"].id) == 5
-    rows = audit_rows(db)
+    # Checkout and the cancellation now add their own transition audit rows, so
+    # this test looks only at the refund row it cares about.
+    rows = [row for row in audit_rows(db) if row.action == "late_payment_refunded"]
     assert len(rows) == 1
     assert rows[0].action == "late_payment_refunded"
     assert rows[0].entity == "payment"
@@ -453,7 +454,10 @@ def test_late_success_after_cancellation_refunds_once(
         event_payload(placed["payment"]["reference"], event_id="evt_other"),
     )
     assert other.json() == {"status": "processed", "action": "none"}
-    assert len(audit_rows(db)) == 1
+    refund_rows = [
+        row for row in audit_rows(db) if row.action == "late_payment_refunded"
+    ]
+    assert len(refund_rows) == 1
 
 
 def test_unknown_reference_is_ignored_with_a_marker(

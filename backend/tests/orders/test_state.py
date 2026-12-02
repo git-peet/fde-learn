@@ -135,7 +135,7 @@ def test_apply_cancellation_refuses_a_shipped_order_before_any_io() -> None:
     session = MagicMock()
 
     with pytest.raises(InvalidTransition) as excinfo:
-        apply_cancellation(session, order)
+        apply_cancellation(session, order, reason="payment_failure")
 
     assert (excinfo.value.current, excinfo.value.target) == (SHIPPED, CANCELLED)
     # Validation happens first: the restock, coupon and status writes are never
