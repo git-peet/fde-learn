@@ -11,6 +11,7 @@ from app.api.routes import (
     private,
     users,
     utils,
+    webhooks,
 )
 from app.core.config import settings
 
@@ -24,6 +25,7 @@ api_router.include_router(admin_catalog.router)
 api_router.include_router(addresses.router)
 api_router.include_router(cart.router)
 api_router.include_router(checkout.router)
+api_router.include_router(webhooks.router)
 
 
 if settings.FASTAPI_ENV == "development":

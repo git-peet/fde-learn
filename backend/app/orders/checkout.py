@@ -215,10 +215,15 @@ def record_payment(session: Session, order: Order, intent: PaymentIntent) -> Pay
     return payment
 
 
-def cancel_order(
+def apply_cancellation(
     session: Session, order: Order, *, now: datetime | None = None
 ) -> Order:
-    """Transaction 2 (failure): cancel, restock and release the coupon."""
+    """Restock, release the coupon and mark the order cancelled.
+
+    Mutates only: the caller owns the transaction. Checkout (P3.2) wraps it in
+    ``cancel_order``; the payment webhook (P3.3) calls it inside its own
+    transaction so the cancellation lands together with the event marker.
+    """
     timestamp = now or get_datetime_utc()
     for item in order_items(session, order.id):
         product = session.get(Product, item.product_id)
@@ -242,6 +247,14 @@ def cancel_order(
     order.status = ORDER_STATUS_CANCELLED
     order.updated_at = timestamp
     session.add(order)
+    return order
+
+
+def cancel_order(
+    session: Session, order: Order, *, now: datetime | None = None
+) -> Order:
+    """Transaction 2 (failure): cancel, restock, release and commit."""
+    apply_cancellation(session, order, now=now)
     session.commit()
     session.refresh(order)
     return order

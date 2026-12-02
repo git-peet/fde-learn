@@ -33,6 +33,10 @@ SUCCESSFUL_TEST_CARD = "4242424242424242"
 FAILING_TEST_CARD = "4000000000000002"
 SUPPORTED_CURRENCY = "EUR"
 
+# Public mock value used to sign webhook bodies. It is not a credential: a real
+# provider would read its signing secret from settings.
+MOCK_WEBHOOK_SECRET = "mock-webhook-secret-not-a-credential"
+
 
 @dataclass(frozen=True)
 class _StoredPayment:
@@ -47,6 +51,7 @@ class MockPaymentProvider:
     """A deterministic stand-in for a real payment provider."""
 
     name = "mock"
+    webhook_secret = MOCK_WEBHOOK_SECRET
 
     def __init__(self) -> None:
         self._payments: dict[str, _StoredPayment] = {}
