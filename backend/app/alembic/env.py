@@ -25,6 +25,7 @@ from app.core.config import settings # noqa
 # Import model modules so their tables are registered in SQLModel.metadata;
 # Alembic can only autogenerate or check what has been imported by now.
 import app.catalog.models  # noqa: F401
+import app.shop.models  # noqa: F401
 
 target_metadata = SQLModel.metadata
 

@@ -200,9 +200,28 @@ Other observations:
 - **No migration and no new dependency.** The storefront uses only existing UI primitives, `lucide-react`, TanStack Query and TanStack Router.
 - **Known gaps:** the admin table loads up to 100 products and paginates client-side, so a larger catalogue needs a server-paginated table; there is still no admin edit/delete UI; products have no images (deterministic placeholder art); the seed's `_test_` guard still blocks seeding a development database.
 
+## Phase 2 — Cart and checkout foundations
+
+### P2.1 + P2.2 Addresses, cart, cart items and coupons
+
+- **One migration** (`d9f2a7c41e58`, `down_revision c4e5d6f7a8b9`) creates `coupon` → `cart` → `cart_item` → `address`, because the four tables form one dependency chain inside one PBI; a second migration would not add anything.
+- **One open cart per user** is guaranteed by a **partial unique index** (`ix_cart_open_per_user` on `cart(user_id) WHERE status = 'open'`), not by application code, so two concurrent adds cannot create two carts. `status` also allows `checked_out` so Phase 3 can close a cart and keep history.
+- **`GET /cart` never mutates:** without an open cart it returns a synthetic payload with `id: null`; a test asserts no cart row is created.
+- **Endpoints (all authenticated):** address `GET`/`POST`/`PUT`/`DELETE /addresses`; `GET /cart`, `POST /cart/items`, `PATCH /cart/items/{id}`, `DELETE /cart/items/{id}`, `POST /cart/coupon`, `DELETE /cart/coupon` (the last one is added beyond SHOP-PLAN's table so a coupon can be removed before the UI needs it).
+- **Owner isolation:** every query filters by the caller; another user's address or cart item returns 404, never 403.
+- **Validation:** quantity 1–99 per line (schema + DB CHECK), combining adds above 99 → 409, inactive product → 409, unknown product → 404, unknown coupon code → 400, coupon outside its window or used up → 409.
+- **Money:** totals are integer cents computed in pure functions (`app/shop/pricing.py`): `subtotal`, percent discount floored, amount discount clamped to the subtotal, `total = subtotal - discount` and never negative. Cart prices come from the product at read time and are **not frozen** — checkout recomputes and freezes them in Phase 3.
+- **Stock is advisory at cart time:** adding more than `stock_qty` is accepted and `stock_qty` is reported so the UI can warn; the authoritative locked check belongs to checkout.
+- **Coupons are NOT reserved at cart time** (decision D1): applying a coupon stores `cart.coupon_id` only, and `used_count` is untouched — a test asserts it stays 0 (or 1 for the pre-exhausted fixture) across apply, re-apply, quantity changes, removal and reads. The guarded `UPDATE coupon SET used_count = used_count + 1 WHERE id = :id AND (max_uses IS NULL OR used_count < max_uses)` with an affected-row check ships as the tested helper `reserve_coupon_use` in `app/shop/coupons.py`; **P3 checkout is its only caller**, because a cart has no expiry and reserving at cart time would let one shopper hold the last use of a limited coupon indefinitely.
+- **Validation:** `bash backend/scripts/test-isolated.sh` → **251 passed** (182 + 69 new: pricing, coupon rules, table constraints, address CRUD/isolation, cart lifecycle/coupon application); `bash backend/scripts/test-isolated.sh --migration-check` → *No new upgrade operations detected*, `downgrade d9f2a7c41e58 → c4e5d6f7a8b9` and `upgrade` back both succeeded, 251 passed again; `cd backend && uv run bash scripts/lint.sh` → mypy (31 files), `ty check` and ruff clean.
+- **Untouched:** template core (`git diff --exit-code -- backend/app/models.py backend/app/core` exits 0); the only template edit is the router wiring in `backend/app/api/main.py`. No UI, no client regeneration (P2.5), no dependency, no seed change.
+- **Known gaps:** no admin coupon endpoint exists in any PBI yet (coupons are created directly in tests, later by the P5 seed); shipping cost and the €50 free-shipping rule arrive with checkout; an abandoned cart keeps its coupon attached but reserves nothing, which is intentional; `alembic check` accepted the partial unique index without drift.
+
+## Open assumptions and next steps
+
 ## Open assumptions and next steps
 
 - The four admin failures may be specific to dev-mode cross-origin serving. Confirm against the template's supported same-origin path before using admin screens as a regression baseline.
 - `.env.example` still lacks `FASTAPI_ENV` and the other settings listed above; editing the template file is a separate, reviewable task.
 - No shop branch and no commit were created for Phase 0.
-- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints; P1.3 added superuser-only admin CRUD; P1.4 added the append-only stock ledger and adjustment endpoint; P1.5 added the deterministic catalogue seed; P1.6 regenerated the client and added the storefront and admin product table, changing the navigation contract so `/` is the shop and the dashboard lives at `/dashboard`.
+- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints; P1.3 added superuser-only admin CRUD; P1.4 added the append-only stock ledger and adjustment endpoint; P1.5 added the deterministic catalogue seed; P1.6 regenerated the client and added the storefront and admin product table, changing the navigation contract so `/` is the shop and the dashboard lives at `/dashboard`. Phase 2 has started: P2.1/P2.2 added addresses, carts, cart items and coupons with owner-scoped endpoints, and deferred coupon reservation to Phase 3 checkout.
