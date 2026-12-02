@@ -5,6 +5,7 @@ The product is a learning sandbox, not a real merchant deployment or an AgenticL
 
 - **Product brief:** [`SHOP-PLAN.md`](SHOP-PLAN.md) — scope, architecture, business rules and learning goals.
 - **Implementation backlog:** [`PBIs-shop.md`](PBIs-shop.md) — small, separately planned and gated tasks.
+- **Later AI course companion:** [`AI-SUPPORT-PLAN.md`](AI-SUPPORT-PLAN.md) — gated on shop phases; not an instruction to start it early.
 - **Previous curriculum:** [`PBIs.md`](PBIs.md) — the earlier recipe-domain learning curriculum; superseded for the current project.
 - **Starting point:** clean `full-stack-fastapi-template` (User + Item, 5 Alembic migrations).
 - **Setup instructions:** [`LOCAL-STARTUP.md`](LOCAL-STARTUP.md).
