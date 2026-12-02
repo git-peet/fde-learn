@@ -6,12 +6,20 @@ Order of operations for one event:
 2. read the payment and order, then end the read transaction,
 3. call the provider ``confirm`` (and ``refund_payment`` for a late success)
    with no transaction open,
-4. settle in one write transaction: processed-event marker, payment status,
-   order status, cart conversion or cancellation, audit row; commit.
+4. settle in one write transaction: processed-event marker, **the order row
+   locked with FOR UPDATE**, payment status, order status, cart conversion or
+   cancellation, audit row; commit.
 
 The marker insert is the replay gate. Because it happens inside the same
 transaction as the effects, an event can never be marked without being applied
 or applied without being marked.
+
+The order lock is what makes expiry (P3.4) and the webhook mutually exclusive.
+If the locked row turns out to be ``cancelled`` while no refund was issued yet
+(the order was cancelled between the read and the write), the transaction is
+rolled back -- marker included -- the payment is refunded outside the
+transaction and the settlement is retried once. The order can only move
+``pending -> paid`` or ``pending -> cancelled``, so the retry is stable.
 
 State handling is three explicit local guards (pending -> paid,
 pending -> cancelled, cancelled + late success -> refund only). The general
@@ -37,6 +45,7 @@ from app.orders.models import (
     Order,
 )
 from app.payments.base import (
+    ConfirmationResult,
     ConfirmationStatus,
     PaymentProvider,
     RefundResult,
@@ -105,6 +114,102 @@ def _convert_cart(session: Session, user_id: uuid.UUID, now: datetime) -> None:
     session.add(cart)
 
 
+def _refund(
+    provider: PaymentProvider, payment_reference: str, payment_id: uuid.UUID
+) -> RefundResult:
+    return provider.refund_payment(
+        payment_reference=payment_reference,
+        refund_request_id=refund_request_id_for(payment_id),
+    )
+
+
+def _settle(
+    session: Session,
+    *,
+    provider_name: str,
+    event_id: str,
+    payment_id: uuid.UUID | None,
+    confirmation: ConfirmationResult,
+    refund: RefundResult | None,
+) -> WebhookOutcome | None:
+    """Apply one event. Returns None when a refund must be issued first."""
+    now = get_datetime_utc()
+    try:
+        session.add(
+            ProcessedWebhookEvent(provider=provider_name, provider_event_id=event_id)
+        )
+        session.flush()
+    except IntegrityError:
+        session.rollback()
+        return WebhookOutcome(status="ignored", action="none")
+
+    payment = session.get(Payment, payment_id) if payment_id else None
+    order: Order | None = None
+    if payment is not None:
+        order = session.exec(
+            select(Order).where(col(Order.id) == payment.order_id).with_for_update()
+        ).one_or_none()
+
+    if payment is None or order is None:
+        session.commit()
+        return WebhookOutcome(status="processed", action="none")
+
+    if confirmation.status is ConfirmationStatus.SUCCEEDED:
+        if order.status == ORDER_STATUS_PENDING:
+            payment.status = "succeeded"
+            payment.updated_at = now
+            order.status = ORDER_STATUS_PAID
+            order.updated_at = now
+            session.add(payment)
+            session.add(order)
+            _convert_cart(session, order.user_id, now)
+            session.commit()
+            return WebhookOutcome(status="processed", action="paid")
+
+        if order.status == ORDER_STATUS_CANCELLED:
+            if payment.status == "refunded":
+                session.commit()
+                return WebhookOutcome(status="processed", action="none")
+            if refund is None:
+                # Cancelled between the read phase and this lock: refund first.
+                session.rollback()
+                return None
+            payment.status = "refunded"
+            payment.updated_at = now
+            session.add(payment)
+            record_audit(
+                session,
+                action="late_payment_refunded",
+                entity="payment",
+                entity_id=payment.id,
+                data={
+                    "order_id": str(order.id),
+                    "provider_reference": payment.provider_reference,
+                    "refund_reference": refund.refund_reference,
+                    "refund_status": refund.status.value,
+                },
+            )
+            session.commit()
+            return WebhookOutcome(status="processed", action="refunded")
+
+        session.commit()
+        return WebhookOutcome(status="processed", action="none")
+
+    if (
+        confirmation.status is ConfirmationStatus.FAILED
+        and order.status == ORDER_STATUS_PENDING
+    ):
+        payment.status = "failed"
+        payment.updated_at = now
+        session.add(payment)
+        apply_cancellation(session, order, now=now)
+        session.commit()
+        return WebhookOutcome(status="processed", action="cancelled")
+
+    session.commit()
+    return WebhookOutcome(status="processed", action="none")
+
+
 def handle_payment_event(
     session: Session,
     *,
@@ -124,15 +229,10 @@ def handle_payment_event(
         select(Payment).where(col(Payment.provider_reference) == payment_reference)
     ).first()
     payment_id = payment.id if payment is not None else None
-    order_id = payment.order_id if payment is not None else None
-    order_status: str | None = None
-    payment_status: str | None = None
+    read_status: str | None = None
     if payment is not None:
-        payment_status = payment.status
-    if order_id is not None:
-        order = session.get(Order, order_id)
-        if order is not None:
-            order_status = order.status
+        order = session.get(Order, payment.order_id)
+        read_status = order.status if order is not None else None
     session.rollback()
 
     # Provider phase: no transaction open.
@@ -146,74 +246,36 @@ def handle_payment_event(
     refund: RefundResult | None = None
     if (
         payment_id is not None
-        and order_status == ORDER_STATUS_CANCELLED
-        and payment_status != "refunded"
+        and read_status == ORDER_STATUS_CANCELLED
         and confirmation.status is ConfirmationStatus.SUCCEEDED
     ):
-        refund = provider.refund_payment(
-            payment_reference=payment_reference,
-            refund_request_id=refund_request_id_for(payment_id),
-        )
+        refund = _refund(provider, payment_reference, payment_id)
 
-    # Write phase: one transaction, marker first.
-    now = get_datetime_utc()
-    try:
-        session.add(
-            ProcessedWebhookEvent(provider=provider.name, provider_event_id=event_id)
-        )
-        session.flush()
-    except IntegrityError:
-        session.rollback()
+    outcome = _settle(
+        session,
+        provider_name=provider.name,
+        event_id=event_id,
+        payment_id=payment_id,
+        confirmation=confirmation,
+        refund=refund,
+    )
+    if outcome is not None:
+        return outcome
+
+    if payment_id is None:  # pragma: no cover - guarded by _settle
         return WebhookOutcome(status="ignored", action="none")
 
-    action = "none"
-    payment = session.get(Payment, payment_id) if payment_id else None
-    order = session.get(Order, order_id) if order_id else None
-
-    if payment is not None and order is not None:
-        if (
-            confirmation.status is ConfirmationStatus.SUCCEEDED
-            and order.status == ORDER_STATUS_PENDING
-        ):
-            payment.status = "succeeded"
-            payment.updated_at = now
-            order.status = ORDER_STATUS_PAID
-            order.updated_at = now
-            session.add(payment)
-            session.add(order)
-            _convert_cart(session, order.user_id, now)
-            action = "paid"
-        elif (
-            confirmation.status is ConfirmationStatus.FAILED
-            and order.status == ORDER_STATUS_PENDING
-        ):
-            payment.status = "failed"
-            payment.updated_at = now
-            session.add(payment)
-            apply_cancellation(session, order, now=now)
-            action = "cancelled"
-        elif (
-            confirmation.status is ConfirmationStatus.SUCCEEDED
-            and order.status == ORDER_STATUS_CANCELLED
-            and payment.status != "refunded"
-            and refund is not None
-        ):
-            payment.status = "refunded"
-            payment.updated_at = now
-            session.add(payment)
-            record_audit(
-                session,
-                action="late_payment_refunded",
-                entity="payment",
-                entity_id=payment.id,
-                data={
-                    "order_id": str(order.id),
-                    "provider_reference": payment.provider_reference,
-                    "refund_reference": refund.refund_reference,
-                    "refund_status": refund.status.value,
-                },
-            )
-            action = "refunded"
-
-    session.commit()
-    return WebhookOutcome(status="processed", action=action)
+    # The order was cancelled between the read and the locked write: refund,
+    # then retry once with the same event id (the abort rolled the marker back).
+    refund = _refund(provider, payment_reference, payment_id)
+    retry = _settle(
+        session,
+        provider_name=provider.name,
+        event_id=event_id,
+        payment_id=payment_id,
+        confirmation=confirmation,
+        refund=refund,
+    )
+    if retry is None:  # pragma: no cover - the order cannot become pending again
+        return WebhookOutcome(status="ignored", action="none")
+    return retry
