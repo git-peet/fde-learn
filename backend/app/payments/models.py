@@ -1,9 +1,9 @@
 """Payment tables: payment intents and processed webhook events.
 
-``payment.order_id`` has no foreign key yet because there is no ``order`` table
-until P3.2. Nothing can insert a payment before checkout exists, and P3.2's
-order migration adds the constraint. ``processed_webhook_event`` is append-only:
-its composite unique key makes a replayed webhook detectable.
+``payment.order_id`` references the order created by checkout (P3.2); the
+constraint was deferred in P3.1 until the order table existed.
+``processed_webhook_event`` is append-only: its composite unique key makes a
+replayed webhook detectable.
 """
 
 import uuid
@@ -12,6 +12,7 @@ from datetime import datetime
 from sqlalchemy import CheckConstraint, DateTime, Index
 from sqlmodel import Field, SQLModel
 
+import app.orders.models  # noqa: F401 - registers order for the FK
 from app.models import get_datetime_utc
 
 
@@ -21,9 +22,7 @@ class Payment(SQLModel, table=True):
     __tablename__ = "payment"
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    # No foreign key yet: the order table arrives with checkout (P3.2).
-    # The unique index below also serves order-id lookups.
-    order_id: uuid.UUID
+    order_id: uuid.UUID = Field(foreign_key="order.id", ondelete="RESTRICT")
     provider: str = Field(max_length=32)
     provider_reference: str = Field(max_length=200, unique=True, index=True)
     status: str = Field(max_length=20, index=True)

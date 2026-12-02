@@ -5,6 +5,7 @@ from app.api.routes import (
     admin_catalog,
     cart,
     catalog,
+    checkout,
     items,
     login,
     private,
@@ -22,6 +23,7 @@ api_router.include_router(catalog.router)
 api_router.include_router(admin_catalog.router)
 api_router.include_router(addresses.router)
 api_router.include_router(cart.router)
+api_router.include_router(checkout.router)
 
 
 if settings.FASTAPI_ENV == "development":

@@ -9,6 +9,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Protocol
 
+# Shipping rules for a Dutch/EUR shop: one flat fee, waived above a threshold
+# measured on the subtotal *after* discount.
+SHIPPING_FLAT_CENTS = 495
+FREE_SHIPPING_THRESHOLD_CENTS = 5000
+
 
 class Discount(Protocol):
     """The shape a coupon needs to satisfy; the ORM model fits it."""
@@ -60,4 +65,39 @@ def cart_totals(
         subtotal_cents=subtotal,
         discount_cents=discount,
         total_cents=subtotal - discount,
+    )
+
+
+@dataclass(frozen=True)
+class OrderTotals:
+    subtotal_cents: int
+    discount_cents: int
+    shipping_cents: int
+    total_cents: int
+
+
+def shipping_cents_for(discounted_subtotal_cents: int) -> int:
+    """Flat shipping, waived once the discounted subtotal reaches the threshold."""
+    if discounted_subtotal_cents <= 0:
+        return 0
+    if discounted_subtotal_cents >= FREE_SHIPPING_THRESHOLD_CENTS:
+        return 0
+    return SHIPPING_FLAT_CENTS
+
+
+def order_totals(
+    lines: Iterable[tuple[int, int]], coupon: Discount | None
+) -> OrderTotals:
+    """Totals frozen onto an order: subtotal, discount, shipping and total."""
+    subtotal = sum(
+        line_total_cents(unit_price_cents, quantity)
+        for unit_price_cents, quantity in lines
+    )
+    discount = discount_for(subtotal, coupon)
+    shipping = shipping_cents_for(subtotal - discount)
+    return OrderTotals(
+        subtotal_cents=subtotal,
+        discount_cents=discount,
+        shipping_cents=shipping,
+        total_cents=subtotal - discount + shipping,
     )

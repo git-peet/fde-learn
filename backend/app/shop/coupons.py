@@ -59,3 +59,20 @@ def reserve_coupon_use(session: Session, coupon_id: uuid.UUID) -> bool:
         .values(used_count=col(Coupon.used_count) + 1)
     )
     return bool(session.exec(statement).rowcount)
+
+
+def release_coupon_use(session: Session, coupon_id: uuid.UUID) -> bool:
+    """Give one claimed use back, e.g. when checkout is compensated.
+
+    Guarded so the counter cannot go below zero. The caller owns the
+    transaction and must commit or roll back.
+    """
+    statement = (
+        update(Coupon)
+        .where(
+            col(Coupon.id) == coupon_id,
+            col(Coupon.used_count) > 0,
+        )
+        .values(used_count=col(Coupon.used_count) - 1)
+    )
+    return bool(session.exec(statement).rowcount)

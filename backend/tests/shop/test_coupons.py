@@ -13,6 +13,7 @@ from app.shop.coupons import (
     EXPIRED,
     NOT_YET_VALID,
     coupon_problem,
+    release_coupon_use,
     reserve_coupon_use,
 )
 from app.shop.models import Coupon
@@ -120,3 +121,44 @@ def test_reservation_on_an_unlimited_coupon_always_succeeds(
 
 def test_reservation_for_an_unknown_coupon_returns_false(db: Session) -> None:
     assert reserve_coupon_use(db, uuid.uuid4()) is False
+
+
+def test_release_gives_a_use_back(
+    db: Session, make_coupon: Callable[..., Coupon]
+) -> None:
+    coupon = make_coupon(max_uses=3)
+    assert reserve_coupon_use(db, coupon.id) is True
+    db.commit()
+    assert used_count(db, coupon) == 1
+
+    assert release_coupon_use(db, coupon.id) is True
+    db.commit()
+
+    assert used_count(db, coupon) == 0
+
+
+def test_release_never_goes_below_zero(
+    db: Session, make_coupon: Callable[..., Coupon]
+) -> None:
+    coupon = make_coupon()
+
+    assert release_coupon_use(db, coupon.id) is False
+    db.commit()
+
+    assert used_count(db, coupon) == 0
+
+
+def test_reserve_then_release_keeps_the_counter_consistent(
+    db: Session, make_coupon: Callable[..., Coupon]
+) -> None:
+    coupon = make_coupon(max_uses=1)
+
+    assert reserve_coupon_use(db, coupon.id) is True
+    db.commit()
+    assert reserve_coupon_use(db, coupon.id) is False
+    assert release_coupon_use(db, coupon.id) is True
+    db.commit()
+
+    assert used_count(db, coupon) == 0
+    assert reserve_coupon_use(db, coupon.id) is True
+    db.commit()
