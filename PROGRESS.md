@@ -139,9 +139,20 @@ Other observations:
 - **Untouched:** template core (`git diff --exit-code -- backend/app/models.py backend/app/core backend/app/api` exits 0); the four known-failing `admin.spec.ts` tests stayed as accepted and no browser run was needed for this PBI; no dependency, seed, UI or API changes.
 - **Not done yet:** catalogue read endpoints and schemas (P1.2), admin CRUD (P1.3), stock movements (P1.4), seed data (P1.5).
 
+### P1.2 Public catalogue read endpoints
+
+- **Endpoints (all public, no token):** `GET /api/v1/categories` (all categories ordered by name, total count); `GET /api/v1/products` (`category` slug, `min_price_cents`, `max_price_cents`, tri-state `in_stock`, `q` text search, `sort`, `skip`, `limit`); `GET /api/v1/products/{slug}`.
+- **Defaults and bounds:** `skip` ≥ 0 (default 0), `limit` 1–100 (default 20), prices ≥ 0, `min_price_cents > max_price_cents` → 422, `sort` ∈ {`newest` (default), `price_asc`, `price_desc`, `name_asc`} with an `id` tie-break for determinism, unknown `sort` → 422.
+- **Public rules enforced:** only `is_active` products are listed, and an inactive product returns **404** by slug exactly like a missing one; the response schemas (`backend/app/catalog/schemas.py`) expose no `is_active` or `updated_at`, and a test asserts the exact key set so nothing leaks.
+- **Validation:** `bash backend/scripts/test-isolated.sh` → **104 passed** (58 template + 14 P1.1 + 32 P1.2) in 9.0 s; `cd backend && uv run bash scripts/lint.sh` → mypy (23 files), `ty check` and ruff clean.
+- **No schema change:** P1.1's columns cover every filter, sort and field, so there is no migration in this PBI. Text search is `ILIKE '%term%'` (metacharacters escaped, so `%`/`_` match literally) and cannot use the existing btree indexes — a sequential scan over a 30-product catalogue, with the trigram index left as the documented stretch.
+- **Client regeneration deferred (explicit deviation from operating rule 6):** the OpenAPI surface changed but `scripts/generate-client.sh` was **not** run, because nothing consumes these endpoints until the storefront lands and regenerating now would add an unused diff plus a `bun run lint` pass over generated files. **P1.6 is the single point where `frontend/src/client` is regenerated for the P1.2–P1.4 API changes**; until then `frontend/openapi.json` and the client are stale by design.
+- **Untouched:** template core (`git diff --exit-code -- backend/app/models.py backend/app/core` exits 0); the only template edit is two wiring lines in `backend/app/api/main.py`; the four known-failing `admin.spec.ts` tests stay as accepted.
+- **Not done yet:** admin CRUD (P1.3), stock movements (P1.4), seed data (P1.5), storefront UI and the client regeneration above (P1.6).
+
 ## Open assumptions and next steps
 
 - The four admin failures may be specific to dev-mode cross-origin serving. Confirm against the template's supported same-origin path before using admin screens as a regression baseline.
 - `.env.example` still lacks `FASTAPI_ENV` and the other settings listed above; editing the template file is a separate, reviewable task.
 - No shop branch and no commit were created for Phase 0.
-- Shop implementation has started with P1.1 (tables + migration only); no catalogue endpoint exists yet.
+- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints. The generated frontend client is intentionally stale until P1.6 regenerates it once for P1.2–P1.4.

@@ -1,12 +1,12 @@
 # Architecture — FastAPI-Learn
 
-**Status:** Phase 0 stub. The "current template" section is source-verified at commit `a8a689a`. The "planned shop architecture" section is a plan, not implemented code, and must be updated as phases land.
+**Status:** Living document, formerly a Phase 0 stub. Section 1 is source-verified at commit `a8a689a` plus the Phase 1 additions listed under "Implemented shop additions". Section 2 is still a plan, not implemented code.
 **Last updated:** 2026-12-02
 **Related:** `SHOP-PLAN.md` (product brief), `PBIs-shop.md` (backlog), `PROGRESS.md` (baseline results), `LOCAL-STARTUP.md` (local setup).
 
 ## 1. Current template (verified)
 
-The repository is the full-stack FastAPI template with its `User` + `Item` example, plus learning notes. No shop code exists yet.
+The repository is the full-stack FastAPI template with its `User` + `Item` example, plus learning notes and the first Phase 1 shop additions.
 
 ### Request path (browser)
 
@@ -77,13 +77,19 @@ Route handler
 - Backend: pytest under `backend/tests/` (API routes, CRUD, utilities). `backend/tests/conftest.py` uses the application engine and **deletes `Item` and `User` rows on teardown**, which is why tests must only run through `backend/scripts/test-isolated.sh`.
 - Frontend: Playwright specs under `frontend/tests/`, with an `auth.setup.ts` project that logs in using `FIRST_SUPERUSER` from the root `.env`, and Mailpit helpers for reset-password flows.
 
+### Implemented shop additions (Phase 1 so far)
+
+- **Tables (P1.1, migration `b7d41c9f2a3e`):** `category` and `product` in `backend/app/catalog/models.py`. UUID keys generated in Python, unique slug indexes, `product.category_id → category.id` and `category.parent_id → category.id` both `ON DELETE RESTRICT`, CHECK constraints for non-negative price/stock and EUR-only currency, non-null timestamptz columns. `backend/app/alembic/env.py` imports `app.catalog.models` so Alembic sees the metadata.
+- **Public read API (P1.2):** `backend/app/api/routes/catalog.py` mounted at `/api/v1` serves `GET /categories`, `GET /products` (category slug, price range, tri-state stock, literal `ILIKE` text search, whitelisted sort with `id` tie-break, `skip`/`limit`, filtered total count) and `GET /products/{slug}` (404 for unknown or inactive). Response schemas live in `backend/app/catalog/schemas.py` and expose no internal flags.
+- **Not implemented yet:** admin writes, cart, checkout, orders, refunds, reviews, audit/outbox, seed data, and the storefront UI. The generated frontend client is intentionally stale until P1.6 regenerates it once for the P1.2–P1.4 API changes.
+
 ### Licence
 
 MIT, Copyright (c) 2019 Sebastián Ramírez (`LICENSE`). The notice must be preserved in derived work.
 
 ## 2. Planned shop architecture (not implemented)
 
-Taken from `SHOP-PLAN.md`. Nothing below exists in the code yet; treat it as design intent.
+Taken from `SHOP-PLAN.md`. The catalogue reads exist (see above); everything else below is design intent only.
 
 - **Backend modules** under `backend/app/api/routes/` (prefix `/api/v1`), one router per area: catalogue, cart, checkout, orders (+ state machine), refunds, reviews, admin, payments (provider interface + mock), audit.
 - **New tables** extending the untouched `User`: `Category`, `Product`, `Address`, `Cart`, `CartItem`, `Coupon`, `Order`, `OrderItem`, `Payment`, `RefundRequest`, `Review`, `StockMovement`, `AuditLog`, `OutboxEvent`, `ProcessedWebhookEvent`. Money is integer cents with currency `EUR`.
