@@ -1,14 +1,17 @@
-"""Public catalogue response schemas.
+"""Catalogue schemas: public responses and admin write payloads.
 
-Only fields the storefront may see are exposed here. Table models keep their
-own concern (persistence); these schemas are the public contract and, being
-non-table SQLModel classes, they do enforce their field constraints.
+Public response models expose only what the storefront may see. Admin write
+models are non-table classes on purpose: SQLModel only enforces ``ge``,
+``min_length``, ``max_length`` and ``pattern`` for classes that are not tables,
+and they are the API-boundary validation this catalogue relies on.
 """
 
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from sqlmodel import SQLModel
+from pydantic import StringConstraints
+from sqlmodel import Field, SQLModel
 
 
 class CategoryPublic(SQLModel):
@@ -43,3 +46,92 @@ class ProductPublic(SQLModel):
 class ProductsPublic(SQLModel):
     data: list[ProductPublic]
     count: int
+
+
+SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
+
+# SQLModel's Field() has no ``pattern`` argument, so string shape validation is
+# expressed with pydantic constraints on the annotation instead.
+CategorySlug = Annotated[
+    str,
+    StringConstraints(min_length=1, max_length=120, pattern=SLUG_PATTERN),
+]
+ProductSlug = Annotated[
+    str,
+    StringConstraints(min_length=1, max_length=200, pattern=SLUG_PATTERN),
+]
+EuroAmount = Annotated[
+    str, StringConstraints(min_length=3, max_length=3, pattern=r"^EUR$")
+]
+
+
+class CategoryCreate(SQLModel):
+    """Admin payload for creating a category."""
+
+    name: str = Field(min_length=1, max_length=120)
+    slug: CategorySlug
+    parent_id: uuid.UUID | None = None
+
+
+class CategoryUpdate(SQLModel):
+    """Admin payload for updating a category; every field is optional."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    slug: CategorySlug | None = None
+    parent_id: uuid.UUID | None = None
+
+
+class CategoryAdmin(SQLModel):
+    """Category as returned to a superuser, including bookkeeping fields."""
+
+    id: uuid.UUID
+    name: str
+    slug: str
+    parent_id: uuid.UUID | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class ProductCreate(SQLModel):
+    """Admin payload for creating a product."""
+
+    name: str = Field(min_length=1, max_length=200)
+    slug: ProductSlug
+    description: str = Field(min_length=1)
+    price_cents: int = Field(ge=0)
+    currency: EuroAmount = "EUR"
+    stock_qty: int = Field(default=0, ge=0)
+    is_active: bool = True
+    image_url: str | None = Field(default=None, max_length=500)
+    category_id: uuid.UUID
+
+
+class ProductUpdate(SQLModel):
+    """Admin payload for updating a product; every field is optional."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    slug: ProductSlug | None = None
+    description: str | None = Field(default=None, min_length=1)
+    price_cents: int | None = Field(default=None, ge=0)
+    currency: EuroAmount | None = None
+    stock_qty: int | None = Field(default=None, ge=0)
+    is_active: bool | None = None
+    image_url: str | None = Field(default=None, max_length=500)
+    category_id: uuid.UUID | None = None
+
+
+class ProductAdmin(SQLModel):
+    """Product as returned to a superuser, including bookkeeping fields."""
+
+    id: uuid.UUID
+    name: str
+    slug: str
+    description: str
+    price_cents: int
+    currency: str
+    stock_qty: int
+    is_active: bool
+    image_url: str | None = None
+    category_id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime

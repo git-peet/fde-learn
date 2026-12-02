@@ -150,9 +150,23 @@ Other observations:
 - **Untouched:** template core (`git diff --exit-code -- backend/app/models.py backend/app/core` exits 0); the only template edit is two wiring lines in `backend/app/api/main.py`; the four known-failing `admin.spec.ts` tests stay as accepted.
 - **Not done yet:** admin CRUD (P1.3), stock movements (P1.4), seed data (P1.5), storefront UI and the client regeneration above (P1.6).
 
+### P1.3 Superuser-only admin catalogue CRUD
+
+- **Endpoints (all methods require an active superuser via a router-level dependency):** `POST`/`PUT`/`DELETE /api/v1/admin/categories` and `POST`/`PUT`/`DELETE /api/v1/admin/products`.
+- **Status contract:** 201 on create; 200 on update and delete (delete returns `{"message": …}`); 409 for a taken slug or a delete blocked by `ON DELETE RESTRICT`; 400 for an unknown category reference, an explicit null `category_id`, or a one-nesting-level violation; 404 for a missing resource; 403 for a non-superuser; 401 anonymous; 422 for schema violations.
+- **Validation lives in non-table schemas** (`CategoryCreate`/`CategoryUpdate`, `ProductCreate`/`ProductUpdate`): name lengths, slug pattern `^[a-z0-9]+(?:-[a-z0-9]+)*$`, `price_cents`/`stock_qty` ≥ 0, `currency` must be `EUR`, `image_url` ≤ 500 chars. Null is rejected for `category_id` on update, because a product always belongs to a category.
+- **One nesting level is enforced in the handlers:** unknown parent, a parent that already has a parent, self-parent, and giving a parent to a category that has children all return 400.
+- **Refusals destroy nothing:** deleting a category that still has products or child categories returns 409 with a count/message; the test asserts the category and its products are still there afterwards.
+- **`updated_at` is set by the handlers** (no database trigger); `IntegrityError` is always rolled back and mapped to 409, so a constraint never surfaces as 500.
+- **Validation:** `bash backend/scripts/test-isolated.sh` → **145 passed** (58 template + 14 P1.1 + 32 P1.2 + 41 P1.3); `cd backend && uv run bash scripts/lint.sh` → mypy (24 files), `ty check` and ruff clean.
+- **No schema change** and **no migration**: the P1.1 columns, unique slug indexes and `RESTRICT` foreign keys already support every write. No dependency change.
+- **Client regeneration still deferred** to P1.6 (prior decision): `frontend/src/client` remains stale for P1.2–P1.4.
+- **Known gaps recorded:** there is no admin **read/list** endpoint, so P1.6's admin product table will need `GET /admin/products` or an `include_inactive` parameter; and an initial `stock_qty` on create writes no `StockMovement`, because that table arrives in P1.4.
+- **Not done yet:** stock movements (P1.4), seed data (P1.5), admin UI and client regeneration (P1.6).
+
 ## Open assumptions and next steps
 
 - The four admin failures may be specific to dev-mode cross-origin serving. Confirm against the template's supported same-origin path before using admin screens as a regression baseline.
 - `.env.example` still lacks `FASTAPI_ENV` and the other settings listed above; editing the template file is a separate, reviewable task.
 - No shop branch and no commit were created for Phase 0.
-- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints. The generated frontend client is intentionally stale until P1.6 regenerates it once for P1.2–P1.4.
+- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints; P1.3 added superuser-only admin CRUD. The generated frontend client is intentionally stale until P1.6 regenerates it once for P1.2–P1.4.

@@ -81,7 +81,8 @@ Route handler
 
 - **Tables (P1.1, migration `b7d41c9f2a3e`):** `category` and `product` in `backend/app/catalog/models.py`. UUID keys generated in Python, unique slug indexes, `product.category_id → category.id` and `category.parent_id → category.id` both `ON DELETE RESTRICT`, CHECK constraints for non-negative price/stock and EUR-only currency, non-null timestamptz columns. `backend/app/alembic/env.py` imports `app.catalog.models` so Alembic sees the metadata.
 - **Public read API (P1.2):** `backend/app/api/routes/catalog.py` mounted at `/api/v1` serves `GET /categories`, `GET /products` (category slug, price range, tri-state stock, literal `ILIKE` text search, whitelisted sort with `id` tie-break, `skip`/`limit`, filtered total count) and `GET /products/{slug}` (404 for unknown or inactive). Response schemas live in `backend/app/catalog/schemas.py` and expose no internal flags.
-- **Not implemented yet:** admin writes, cart, checkout, orders, refunds, reviews, audit/outbox, seed data, and the storefront UI. The generated frontend client is intentionally stale until P1.6 regenerates it once for the P1.2–P1.4 API changes.
+- **Admin CRUD API (P1.3):** `backend/app/api/routes/admin_catalog.py` serves `POST`/`PUT`/`DELETE` on `/admin/categories` and `/admin/products`, protected by a router-level superuser dependency. Validation is in non-table schemas (`CategoryCreate`/`ProductCreate` and their update variants); conflicts return 409, invalid references and nesting violations 400, missing rows 404. Deletes never cascade: a category still holding products or children is refused with 409. There is no admin read/list endpoint yet.
+- **Not implemented yet:** cart, checkout, orders, refunds, reviews, stock movements, audit/outbox, seed data, admin list reads, and the storefront UI. The generated frontend client is intentionally stale until P1.6 regenerates it once for the P1.2–P1.4 API changes.
 
 ### Licence
 
