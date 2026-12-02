@@ -172,11 +172,23 @@ Other observations:
 - **Delete interaction:** because of the `RESTRICT` foreign key, a product with movement history can no longer be hard-deleted; the P1.3 handler already returns 409 for that and the product survives.
 - **Validation:** `bash backend/scripts/test-isolated.sh` → **163 passed** (58 template + 14 P1.1 + 32 P1.2 + 41 P1.3 + 18 P1.4); `bash backend/scripts/test-isolated.sh --migration-check` → *No new upgrade operations detected*, `downgrade c4e5d6f7a8b9 → b7d41c9f2a3e` and `upgrade` back both succeeded, 163 passed again; `cd backend && uv run bash scripts/lint.sh` → mypy (24 files), `ty check` and ruff clean.
 - **Known gaps recorded:** an initial `stock_qty` set in P1.3 still writes no opening movement; `order_id` has no foreign key until an `Order` table exists (P2/P3) and the endpoint does not accept it; there is no ledger read endpoint; `reason` has no database CHECK, so the API enum is the gate until later phases add reasons.
-- **Not done yet:** seed data (P1.5), admin UI and client regeneration (P1.6).
+- **Not done yet:** admin UI and client regeneration (P1.6).
+
+### P1.5 Deterministic catalogue seed
+
+- **Script:** new `backend/scripts/seed.py` with **no new dependency**. Faker is neither declared nor installed, so content is built from per-product hand-authored fact sets plus a seeded choice of extra sentences (`random.Random(20260101)` per product slug). Run it from `backend/` with `uv run python scripts/seed.py`.
+- **Payload:** 6 categories and 30 products (8 beans, 4 espresso, 6 brewers, 5 grinders, 4 filters, 3 accessories), all active; prices 500–40 000 cents with both extremes present; stock 0–100 with exactly three zeros and one 100; all 30 descriptions distinct, 80–200 words, with three deliberately incomplete specifications.
+- **Idempotency:** rows are matched by slug — missing ones are inserted, existing ones are skipped and never updated, so a re-run reports `created=0` and leaves admin edits intact. Changing a slug in the seed would create a second row rather than rename.
+- **Ledger:** each newly created product with `stock_qty > 0` gets one `stock_movement` with `reason="opening_stock"` and `delta = stock_qty` in the same transaction, closing P1.4's initial-stock gap. Zero-stock products get none (`delta <> 0` is a CHECK). `opening_stock` is outside the API `StockReason` enum, which is fine because the column is a plain string.
+- **Safety:** `main()` refuses to run unless the connected database name contains `_test_`, so the `app` database cannot be seeded. There is no `--seed` runner flag; the seed is validated inside the pytest suite instead, which keeps the P1.2 count assertions on an empty catalogue.
+- **Validation:** `bash backend/scripts/test-isolated.sh` → **175 passed** (163 + 12 seed tests, including a subprocess CLI run and a second idempotent run); `cd backend && uv run ruff check scripts && uv run ruff format --check scripts` → clean (the project's ruff rules ban `print`, so the two CLI outputs carry a scoped `# noqa: T201`); `cd backend && uv run bash scripts/lint.sh` → mypy (24 files), `ty check` and ruff clean; `git diff --exit-code -- backend/app` → no application change.
+- **No migration** (the existing tables carry every seeded field) and **no client regeneration** (P1.6).
+- **Known gaps:** the `_test_` guard means P1.6/P5.3 need an approved relaxation (an explicit opt-in) before seeding a development database; the seed creates no users, orders, reviews, coupons or images; the prose is generated from fact sets rather than bespoke copy.
+- **Not done yet:** admin UI and client regeneration (P1.6).
 
 ## Open assumptions and next steps
 
 - The four admin failures may be specific to dev-mode cross-origin serving. Confirm against the template's supported same-origin path before using admin screens as a regression baseline.
 - `.env.example` still lacks `FASTAPI_ENV` and the other settings listed above; editing the template file is a separate, reviewable task.
 - No shop branch and no commit were created for Phase 0.
-- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints; P1.3 added superuser-only admin CRUD; P1.4 added the append-only stock ledger and adjustment endpoint. The generated frontend client is intentionally stale until P1.6 regenerates it once for P1.2–P1.4.
+- Shop implementation has started: P1.1 added the Category/Product tables and migration; P1.2 added the public read endpoints; P1.3 added superuser-only admin CRUD; P1.4 added the append-only stock ledger and adjustment endpoint; P1.5 added the deterministic catalogue seed. The generated frontend client is intentionally stale until P1.6 regenerates it once for P1.2–P1.4.
