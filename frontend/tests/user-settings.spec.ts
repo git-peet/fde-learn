@@ -4,6 +4,7 @@ import { createUser } from "./utils/privateApi.ts"
 import { randomEmail, randomPassword } from "./utils/random"
 import { logInUser, logOutUser } from "./utils/user"
 
+
 const tabs = ["My profile", "Password", "Danger zone"]
 
 test("My profile tab is active by default", async ({ page }) => {
@@ -254,3 +255,6 @@ test("Selected mode is preserved across sessions", async ({ page }) => {
   )
   expect(isDarkMode).toBe(true)
 })
+
+// UI login under parallel workers needs a realistic navigation budget.
+test.setTimeout(90_000)

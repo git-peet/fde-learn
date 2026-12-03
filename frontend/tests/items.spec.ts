@@ -20,17 +20,9 @@ test("Add Item button is visible", async ({ page }) => {
 })
 
 test.describe("Items management", () => {
-  test.use({ storageState: { cookies: [], origins: [] } })
-  let email: string
-  const password = randomPassword()
-
-  test.beforeAll(async () => {
-    email = randomEmail()
-    await createUser({ email, password })
-  })
-
+  // Not an authentication test: reuse the authenticated storage state instead
+  // of logging in through the UI, which races under parallel load.
   test.beforeEach(async ({ page }) => {
-    await logInUser(page, email, password)
     await page.goto("/items")
   })
 

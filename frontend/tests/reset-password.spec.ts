@@ -3,6 +3,7 @@ import { waitForEmailHtml } from "./utils/mailpit"
 import { randomEmail, randomPassword } from "./utils/random"
 import { logInUser, signUpNewUser } from "./utils/user"
 
+
 test.use({ storageState: { cookies: [], origins: [] } })
 
 const resetPath = "/reset-password?token="
@@ -112,3 +113,6 @@ test("Weak new password validation", async ({ page, request }) => {
     page.getByText("Password must be at least 8 characters"),
   ).toBeVisible()
 })
+
+// UI login under parallel workers needs a realistic navigation budget.
+test.setTimeout(90_000)

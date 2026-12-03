@@ -203,3 +203,6 @@ test.describe("Admin page access control", () => {
     await expect(page.getByRole("heading", { name: "Users" })).toBeVisible()
   })
 })
+
+// UI login under parallel workers needs a realistic navigation budget.
+test.setTimeout(90_000)

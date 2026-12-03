@@ -7,6 +7,9 @@ export async function signUpNewUser(
   password: string,
 ) {
   await page.goto("/signup")
+  await expect(page.getByTestId("full-name-input")).toBeVisible({
+    timeout: 20_000,
+  })
 
   await page.getByTestId("full-name-input").fill(name)
   await page.getByTestId("email-input").fill(email)
@@ -18,14 +21,23 @@ export async function signUpNewUser(
 
 export async function logInUser(page: Page, email: string, password: string) {
   await page.goto("/login")
+  // The dev server compiles /login on first visit; under parallel workers that
+  // can take several seconds, so give the form a realistic budget.
+  const emailInput = page.getByTestId("email-input")
+  try {
+    await expect(emailInput).toBeVisible({ timeout: 20_000 })
+  } catch {
+    await page.goto("/login")
+    await expect(emailInput).toBeVisible({ timeout: 20_000 })
+  }
 
-  await page.getByTestId("email-input").fill(email)
+  await emailInput.fill(email)
   await page.getByTestId("password-input").fill(password)
   await page.getByRole("button", { name: "Log In" }).click()
-  await page.waitForURL("/")
+  await page.waitForURL("/", { timeout: 30_000 })
   await expect(
     page.getByRole("heading", { name: /Coffee and brewing equipment/i }),
-  ).toBeVisible()
+  ).toBeVisible({ timeout: 20_000 })
 }
 
 export async function logOutUser(page: Page) {

@@ -174,9 +174,18 @@ uv run fastapi dev app/main.py --port "${BACKEND_PORT}" --no-reload \
     > /tmp/e2e-backend.log 2>&1 &
 BACKEND_PID=$!
 
-printf 'e2e: starting frontend on %s\n' "${FRONTEND_ORIGIN}"
+printf 'e2e: building frontend for %s\n' "${FRONTEND_ORIGIN}"
 cd "${FRONTEND_DIR}"
-VITE_API_URL="${BACKEND_ORIGIN}" bun run dev -- --port "${FRONTEND_PORT}" --strictPort \
+# Build once against the disposable API base URL and serve the built app: the
+# dev server compiles routes on demand, which under parallel workers raced the
+# 5 s assertion budget. The build inlines VITE_API_URL, so it must name the
+# disposable backend explicitly.
+VITE_API_URL="${BACKEND_ORIGIN}" bunx vite build --outDir dist --emptyOutDir \
+    > /tmp/e2e-frontend-build.log 2>&1
+
+printf 'e2e: starting frontend on %s\n' "${FRONTEND_ORIGIN}"
+VITE_API_URL="${BACKEND_ORIGIN}" bunx vite preview --outDir dist \
+    --port "${FRONTEND_PORT}" --strictPort \
     > /tmp/e2e-frontend.log 2>&1 &
 FRONTEND_PID=$!
 
