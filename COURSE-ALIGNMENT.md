@@ -56,6 +56,80 @@ check.
   for method and patterns and write our own implementation. Nothing from it is copied into this repository, and
   the shop repo stays publishable.
 
+## Where the agent earns its place
+
+An assistant earns its place when a task is repetitive, needs several records read together, has a verifiable
+right answer, and sits **before** a person's decision rather than replacing it.
+
+### Shopper-facing (read-heavy, low risk, measurable)
+
+| Process | Why it is real work | Risk |
+|---|---|---|
+| "Where is my order?" | Order lookup with an ownership check, then the outbox timeline explained in words | low, read-only |
+| "Why will checkout not work?" | `CheckoutBlockers` already computes the reasons: stock, missing address, coupon, cart limits. The agent explains them and names the fix | low, read-only |
+| "Can I get a refund, and how?" | Needs order status, delivery state, refund history, the two-attempt cap and the withdrawal window together. Filing the request is safe; approving it is not | low to draft |
+| Product questions | Descriptions, reviews, compatibility, care instructions | low |
+
+### Admin-facing (the agent prepares, a person commits)
+
+| Process | Why it is real work | Risk |
+|---|---|---|
+| Refund triage | Read order, payment, history, prior attempts and the stated reason, then draft approve or reject with a reason | medium: money, so approval-gated |
+| Ops digest | "What needs attention today": aging pending orders, refunds waiting, expired payments, low stock, failed webhooks. Reads five tables | low |
+| Review moderation | Flag hostile text and injection attempts in review bodies. Our data already contains them | low to flag; a person hides |
+
+### Where it must not go
+
+Automatic refunds, cancelling paid orders, price or discount changes, deleting reviews, or holding a write-scope
+token. The agent drafts; a person commits.
+
+### What cannot be measured here
+
+The shop has no customers, so deflection rate, time to resolution and cost per ticket are **unmeasurable** —
+there is no traffic to deflect. What is measurable and must be reported instead:
+
+- **answer correctness** against the 25–50 case eval set with known right answers
+- **tool-call correctness**: did it read the order it claimed to read
+- **escalation rate**: how often it correctly says a person must decide
+- **cost per conversation**
+
+Say this plainly in any write-up: this is a practice substrate with measurable behaviour, not a business case.
+
+## Surfaces: where a person meets it
+
+| Surface | Right for | Why not a chat |
+|---|---|---|
+| Order page: "Help with this order" | "where is it", "can I refund this", "why is it stuck" | The order id is already known; a floating chat makes the customer repeat it |
+| Checkout: inline explanation | "why will this not go through" | The blockers are already computed. The agent writes the sentence, not a conversation |
+| Storefront help entry | product questions, shipping and returns policy | This genuinely is chat: open-ended, no context |
+| Admin copilot chat | "what happened with order X", "what needs attention" | The course's COPILOT brief |
+| Admin refund queue: drafted decision | approve or reject with a reason | Chat would be worse: the decision point is already a dialog, so the agent pre-fills it and a person clicks |
+| Admin dashboard: ops digest | aging orders, waiting refunds, failed webhooks, low stock | Nobody asked a question. A rendered panel, not a conversation |
+
+The pattern: **chat where the question is open-ended, inline where the UI already holds the decision, background
+where nobody asked.** Two of the three chosen use cases are not chat-shaped, which is worth knowing before
+building a chat UI and forcing everything into it.
+
+## How it touches the store
+
+**Reads** go through the existing REST API with the caller's own token: no service account, no shared
+superuser, and the token never enters a prompt, log or trace. The tool call carries it.
+
+**Writes** are proposals, never commits:
+
+1. the agent reads the order, its history and the policy
+2. it emits a structured proposal: action, parameters, reason, evidence
+3. the proposal is stored with an audit row
+4. an admin sees it pre-filled in the dialog that already exists
+5. the admin clicks, and the real endpoint runs **with the admin's token**
+
+So the agent needs **no write scope in v1**. It cannot refund, cancel or reprice even if it tries.
+
+Later, the course's CONTEXT brief turns the same read surface into an MCP server, so the tool definitions live
+outside the app and the shop stays a plain API.
+
+Every tool call is logged, which is what makes "did it read the order it claimed to read" checkable.
+
 ## How this changes our plan
 
 `AI-SUPPORT-PLAN.md` already sequences three weeks with gates. What the course adds is a finer spine — eight
