@@ -145,9 +145,28 @@ export async function removeProduct(
   admin: { Authorization: string },
   productId: string,
 ): Promise<void> {
-  await api.delete(`${API}/api/v1/admin/products/${productId}`, {
-    headers: admin,
-  })
+  const response = await api.delete(
+    `${API}/api/v1/admin/products/${productId}`,
+    {
+      headers: admin,
+    },
+  )
+  if (response.ok()) return
+  // A product referenced by an order cannot be deleted (409). Leaving it behind
+  // leaks catalogue rows into any persistent database, so withdraw it instead.
+  if (response.status() === 409) {
+    const withdrawn = await api.put(
+      `${API}/api/v1/admin/products/${productId}`,
+      {
+        headers: admin,
+        data: { is_active: false },
+      },
+    )
+    if (withdrawn.ok()) return
+  }
+  throw new Error(
+    `removeProduct failed for ${productId}: ${response.status()} ${await response.text()}`,
+  )
 }
 
 export async function clearCart(

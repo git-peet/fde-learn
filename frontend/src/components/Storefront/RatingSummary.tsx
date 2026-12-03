@@ -9,9 +9,8 @@ function stars(average: number): string {
 }
 
 export default function RatingSummary({ average, count }: RatingSummaryProps) {
-  if (!count || average === null || average === undefined) {
-    return <p className="text-sm text-muted-foreground">No reviews yet.</p>
-  }
+  // The Reviews section owns the empty state; two of them said the same thing.
+  if (!count || average === null || average === undefined) return null
 
   return (
     <div className="flex flex-wrap items-center gap-2">
