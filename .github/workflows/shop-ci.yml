@@ -33,6 +33,12 @@ env:
   STACK_NAME: "fastapi-learn"
   DOMAIN: "localhost"
   POSTGRES_PASSWORD: "postgres"
+  # The browser suite drives password reset end to end, so the app must be able
+  # to send mail. Mailpit is the local SMTP sink; these match compose.override.
+  SMTP_HOST: "localhost"
+  SMTP_PORT: "1025"
+  SMTP_TLS: "false"
+  EMAILS_FROM_EMAIL: "noreply@example.com"
 
 jobs:
   lint-types:

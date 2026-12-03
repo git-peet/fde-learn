@@ -37,7 +37,16 @@ function UsersTableContent() {
     isCurrentUser: currentUser?.id === user.id,
   }))
 
-  return <DataTable columns={columns} data={tableData} />
+  // The page fetches up to 100 users; paging that at the default ten hides a
+  // freshly created account behind a page switch. Show what was fetched.
+  return (
+    <DataTable
+      columns={columns}
+      data={tableData}
+      pagination={{ pageIndex: 0, pageSize: 100 }}
+      onPaginationChange={() => {}}
+    />
+  )
 }
 
 function UsersTable() {

@@ -24,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 import sys
@@ -249,7 +250,6 @@ def readme_markers(baseline: dict) -> list[str]:
         f"{browser['expected_passed']} passed, {len(browser['accepted_failures'])} failed",
         f"--workers={browser['workers']}",
         f"--retries={browser['retries']}",
-        "not verified",
         "bash backend/scripts/test-isolated.sh",
         "bash scripts/e2e-disposable.sh",
     ]
@@ -313,20 +313,31 @@ def _synthetic_report(baseline: dict, outcome_overrides: dict | None = None) -> 
 def run_self_check(baseline: dict) -> int:
     browser = baseline["browser"]
     accepted = browser["accepted_failures"]
+    # The accepted-set logic must still be exercised now that the real list is
+    # empty, so probe it with a synthetic entry rather than skipping the cases.
+    probe = copy.deepcopy(baseline)
+    if not accepted:
+        probe["browser"]["accepted_failures"] = [
+            {"file": "cart.spec.ts", "line": 54, "title": "cart.spec.ts filler 1"}
+        ]
+        probe["browser"]["expected_passed"] = probe["browser"]["total_tests"] - 1
+    accepted = probe["browser"]["accepted_failures"]
     first = accepted[0]
     ok_cases: list[tuple[str, bool]] = []
     problems: list[str] = []
 
     overrides = {entry["title"]: "unexpected" for entry in accepted}
     real_like = _synthetic_report(baseline, overrides)
-    ok_cases.append(("accepted set only -> pass", not evaluate_playwright(real_like, baseline)))
+    ok_cases.append(
+        ("accepted set only -> pass", not evaluate_playwright(real_like, probe))
+    )
 
     extra = dict(overrides)
     extra["cart.spec.ts filler 1"] = "unexpected"
     ok_cases.append(
         (
             "one extra failure -> fail",
-            any("new failure" in p for p in evaluate_playwright(_synthetic_report(baseline, extra), baseline)),
+            any("new failure" in p for p in evaluate_playwright(_synthetic_report(probe, extra), probe)),
         )
     )
 
@@ -335,7 +346,7 @@ def run_self_check(baseline: dict) -> int:
     ok_cases.append(
         (
             "accepted failure now passes -> fail",
-            any("now passes" in p for p in evaluate_playwright(_synthetic_report(baseline, stale), baseline)),
+            any("now passes" in p for p in evaluate_playwright(_synthetic_report(probe, stale), probe)),
         )
     )
 
@@ -344,7 +355,7 @@ def run_self_check(baseline: dict) -> int:
     ok_cases.append(
         (
             "accepted failure flaky -> fail",
-            any("passes on retry" in p for p in evaluate_playwright(_synthetic_report(baseline, flaky), baseline)),
+            any("passes on retry" in p for p in evaluate_playwright(_synthetic_report(probe, flaky), probe)),
         )
     )
 
@@ -398,7 +409,7 @@ def run_self_check(baseline: dict) -> int:
     ok_cases.append(
         (
             "README missing a marker -> fail",
-            bool(evaluate_docs(readme.replace("not verified", ""), baseline)),
+            bool(evaluate_docs(readme.replace(f"--workers={baseline['browser']['workers']}", ""), baseline)),
         )
     )
 

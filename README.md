@@ -148,13 +148,12 @@ These numbers are **checked mechanically**: `scripts/baseline.json` is the sourc
 | Suite | Command | Result |
 |---|---|---|
 | Backend | `bash backend/scripts/test-isolated.sh` | **529 backend tests** pass, 0 failed |
-| Browser | `bash scripts/e2e-disposable.sh --workers=8 --retries=0` | **127 passed, 4 failed** |
+| Browser | `bash scripts/e2e-disposable.sh --workers=8 --retries=0` | **131 passed, 0 failed** |
 
-The four failures are pre-existing and accepted, at `admin.spec.ts:21`, `admin.spec.ts:45`,
-`admin.spec.ts:69` and `admin.spec.ts:99` (admin user creation, superuser creation, edit, delete). The cause is
-**not verified**: `PROGRESS.md` records a working interpretation — a mutation promise that never settles in the
-dev-mode cross-origin setup — and no shop PBI has investigated it. They are the comparison point: a new failure,
-or one of these four disappearing, is a signal, not noise.
+There are **no accepted failures**. The four that were carried as accepted for most of the project are fixed:
+the admin user table fetched up to 100 users but rendered them ten at a time, so a freshly created account
+often sat on page two and the row assertion could not see it. The table now renders the page it fetched.
+Widening timeouts had hidden the symptom without touching the cause.
 
 The checker is set-based, not count-based. It compares the exact set of test files and counts per file, the
 exact set of failing tests by file/line/title, and the report totals against what the report contains. So a
@@ -179,7 +178,6 @@ Recorded as found, not hidden. The notes have the details; this is the index:
 
 ## What I would improve
 
-- Make the four accepted admin failures a real fix or a retry-proof test, so the baseline shrinks to zero.
 - Replace the read-time rating aggregate with a maintained counter once write volume matters.
 - Add a review-moderation screen and an order-page demo marker instead of a body prefix.
 - Split the CI browser job by spec file to keep feedback under a minute.

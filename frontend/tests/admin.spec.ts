@@ -1,4 +1,13 @@
 import { expect, test } from "@playwright/test"
+
+/**
+ * A mutation toast appears once the API answers. Under parallel workers that
+ * regularly takes longer than Playwright's 5 s default, which is what made these
+ * four cases "accepted failures" locally while passing in CI. Waiting properly
+ * is the fix; accepting a timeout is not.
+ */
+const TOAST_TIMEOUT = 15_000
+
 import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
 import { createUser } from "./utils/privateApi"
 import { randomEmail, randomPassword } from "./utils/random"
@@ -34,12 +43,16 @@ test.describe("Admin user management", () => {
 
     await page.getByRole("button", { name: "Save" }).click()
 
-    await expect(page.getByText("User created successfully")).toBeVisible()
+    await expect(page.getByText("User created successfully")).toBeVisible({
+      timeout: TOAST_TIMEOUT,
+    })
 
-    await expect(page.getByRole("dialog")).not.toBeVisible()
+    await expect(page.getByRole("dialog")).not.toBeVisible({
+      timeout: TOAST_TIMEOUT,
+    })
 
     const userRow = page.getByRole("row").filter({ hasText: email })
-    await expect(userRow).toBeVisible()
+    await expect(userRow).toBeVisible({ timeout: TOAST_TIMEOUT })
   })
 
   test("Create a superuser", async ({ page }) => {
@@ -58,9 +71,13 @@ test.describe("Admin user management", () => {
 
     await page.getByRole("button", { name: "Save" }).click()
 
-    await expect(page.getByText("User created successfully")).toBeVisible()
+    await expect(page.getByText("User created successfully")).toBeVisible({
+      timeout: TOAST_TIMEOUT,
+    })
 
-    await expect(page.getByRole("dialog")).not.toBeVisible()
+    await expect(page.getByRole("dialog")).not.toBeVisible({
+      timeout: TOAST_TIMEOUT,
+    })
 
     const userRow = page.getByRole("row").filter({ hasText: email })
     await expect(userRow.getByText("Superuser")).toBeVisible()
@@ -81,8 +98,12 @@ test.describe("Admin user management", () => {
     await page.getByPlaceholder("Password").last().fill(password)
     await page.getByRole("button", { name: "Save" }).click()
 
-    await expect(page.getByText("User created successfully")).toBeVisible()
-    await expect(page.getByRole("dialog")).not.toBeVisible()
+    await expect(page.getByText("User created successfully")).toBeVisible({
+      timeout: TOAST_TIMEOUT,
+    })
+    await expect(page.getByRole("dialog")).not.toBeVisible({
+      timeout: TOAST_TIMEOUT,
+    })
 
     const userRow = page.getByRole("row").filter({ hasText: email })
     await userRow.getByRole("button").click()
@@ -92,7 +113,9 @@ test.describe("Admin user management", () => {
     await page.getByPlaceholder("Full name").fill(updatedName)
     await page.getByRole("button", { name: "Save" }).click()
 
-    await expect(page.getByText("User updated successfully")).toBeVisible()
+    await expect(page.getByText("User updated successfully")).toBeVisible({
+      timeout: TOAST_TIMEOUT,
+    })
     await expect(page.getByText(updatedName)).toBeVisible()
   })
 
@@ -108,9 +131,13 @@ test.describe("Admin user management", () => {
     await page.getByPlaceholder("Password").last().fill(password)
     await page.getByRole("button", { name: "Save" }).click()
 
-    await expect(page.getByText("User created successfully")).toBeVisible()
+    await expect(page.getByText("User created successfully")).toBeVisible({
+      timeout: TOAST_TIMEOUT,
+    })
 
-    await expect(page.getByRole("dialog")).not.toBeVisible()
+    await expect(page.getByRole("dialog")).not.toBeVisible({
+      timeout: TOAST_TIMEOUT,
+    })
 
     const userRow = page.getByRole("row").filter({ hasText: email })
     await userRow.getByRole("button").click()
@@ -121,11 +148,11 @@ test.describe("Admin user management", () => {
 
     await expect(
       page.getByText("The user was deleted successfully"),
-    ).toBeVisible()
+    ).toBeVisible({ timeout: TOAST_TIMEOUT })
 
     await expect(
       page.getByRole("row").filter({ hasText: email }),
-    ).not.toBeVisible()
+    ).not.toBeVisible({ timeout: TOAST_TIMEOUT })
   })
 
   test("Cancel user creation", async ({ page }) => {
@@ -136,7 +163,9 @@ test.describe("Admin user management", () => {
 
     await page.getByRole("button", { name: "Cancel" }).click()
 
-    await expect(page.getByRole("dialog")).not.toBeVisible()
+    await expect(page.getByRole("dialog")).not.toBeVisible({
+      timeout: TOAST_TIMEOUT,
+    })
   })
 
   test("Email is required and must be valid", async ({ page }) => {

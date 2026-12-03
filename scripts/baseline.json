@@ -9,7 +9,7 @@
     "workers": 8,
     "retries": 0,
     "total_tests": 131,
-    "expected_passed": 127,
+    "expected_passed": 131,
     "test_files": {
       "admin-events.spec.ts": 2,
       "admin-orders.spec.ts": 3,
@@ -31,28 +31,7 @@
       "sign-up.spec.ts": 11,
       "user-settings.spec.ts": 14
     },
-    "accepted_failures": [
-      {
-        "file": "admin.spec.ts",
-        "line": 21,
-        "title": "Create a new user successfully"
-      },
-      {
-        "file": "admin.spec.ts",
-        "line": 45,
-        "title": "Create a superuser"
-      },
-      {
-        "file": "admin.spec.ts",
-        "line": 69,
-        "title": "Edit a user successfully"
-      },
-      {
-        "file": "admin.spec.ts",
-        "line": 99,
-        "title": "Delete a user successfully"
-      }
-    ]
+    "accepted_failures": []
   },
   "readme_markers": []
 }
