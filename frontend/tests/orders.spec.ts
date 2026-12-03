@@ -1,93 +1,63 @@
-import { expect, type Page, test } from "@playwright/test"
+import { test as base, expect, type Page } from "@playwright/test"
+
+import {
+  actAs,
+  clearCart,
+  createProduct,
+  type OwnedProduct,
+  placeOrder,
+  registerShopper,
+  removeProduct,
+  type Shopper,
+  superuserHeaders,
+  waitForOrderStatus,
+} from "./utils/shop"
 
 const API = process.env.VITE_API_URL ?? "http://localhost:8100"
-const SUCCESS_CARD = "4242424242424242"
 
-async function authHeaders(page: Page): Promise<{ Authorization: string }> {
-  const token = await page.evaluate(() => localStorage.getItem("access_token"))
-  return { Authorization: `Bearer ${token ?? ""}` }
+interface Shop {
+  shopper: Shopper
+  admin: { Authorization: string }
+  product: OwnedProduct
 }
 
-async function clearCart(page: Page): Promise<void> {
-  await page.goto("/")
-  const headers = await authHeaders(page)
-  const response = await page.request.get(`${API}/api/v1/cart`, { headers })
-  if (!response.ok()) return
-  const cart = await response.json()
-  for (const item of cart.items ?? []) {
-    await page.request.delete(`${API}/api/v1/cart/items/${item.id}`, {
-      headers,
-    })
-  }
-}
-
-async function ensureStock(page: Page): Promise<void> {
-  const headers = await authHeaders(page)
-  const product = await (
-    await page.request.get(`${API}/api/v1/products/espresso-tamper-51mm`)
-  ).json()
-  if (product.stock_qty >= 20) return
-  await page.request.post(`${API}/api/v1/admin/products/${product.id}/stock`, {
-    headers,
-    data: { delta: 20 - product.stock_qty, reason: "manual_adjustment" },
-  })
-}
-
-async function paidOrderFor(page: Page, headers: { Authorization: string }) {
-  await ensureStock(page)
-  const product = await (
-    await page.request.get(`${API}/api/v1/products/espresso-tamper-51mm`)
-  ).json()
-  await page.request.post(`${API}/api/v1/cart/items`, {
-    headers,
-    data: { product_id: product.id, quantity: 1 },
-  })
-  const address = await page.request.post(`${API}/api/v1/addresses/`, {
-    headers,
-    data: {
-      full_name: "Sanne de Vries",
-      line1: "Keizersgracht 1",
-      city: "Amsterdam",
-      postal_code: "1015 CJ",
-    },
-  })
-  const checkout = await page.request.post(`${API}/api/v1/checkout`, {
-    headers: { ...headers, "Idempotency-Key": crypto.randomUUID() },
-    data: {
-      address_id: (await address.json()).id,
-      payment_method: SUCCESS_CARD,
-    },
-  })
-  expect(checkout.ok()).toBeTruthy()
-  const orderId = (await checkout.json()).order.id
-
-  await expect
-    .poll(
-      async () => {
-        const response = await page.request.get(
-          `${API}/api/v1/orders/${orderId}`,
-          { headers },
-        )
-        return response.ok() ? (await response.json()).status : "missing"
-      },
-      { timeout: 15_000 },
-    )
-    .toBe("paid")
-  return orderId
-}
-
-test.beforeEach(async ({ page }) => {
-  await clearCart(page)
+// This spec owns its shopper and product: a settle empties the buyer's cart,
+// so sharing the storage-state account with other specs made carts vanish.
+const test = base.extend<Shop>({
+  shopper: async ({ request }, use) => {
+    await use(await registerShopper(request, "orders"))
+  },
+  admin: async ({ request }, use) => {
+    await use(await superuserHeaders(request))
+  },
+  product: async ({ request, admin }, use) => {
+    const product = await createProduct(request, admin, { label: "orders" })
+    await use(product)
+    await removeProduct(request, admin, product.id)
+  },
 })
 
-test("the list shows only the signed-in user's orders", async ({ page }) => {
-  const headers = await authHeaders(page)
-  const mine = await paidOrderFor(page, headers)
+async function paidOrderFor(page: Page, shopper: Shopper, productId: string) {
+  const placed = await placeOrder(page.request, shopper.headers, productId)
+  await waitForOrderStatus(page.request, shopper.headers, placed.id, "paid")
+  return placed.id
+}
+
+test.beforeEach(async ({ page, shopper }) => {
+  await actAs(page, shopper)
+  await clearCart(page.request, shopper.headers)
+})
+
+test("the list shows only the signed-in user's orders", async ({
+  page,
+  shopper,
+  product,
+}) => {
+  const mine = await paidOrderFor(page, shopper, product.id)
 
   // A second account with its own order must never appear in this list.
   const suffix = Date.now().toString(36)
-  const other = await page.request.post(`${API}/api/v1/users/`, {
-    headers,
+  const other = await page.request.post(`${API}/api/v1/users/signup`, {
     data: {
       email: `other-${suffix}@example.com`,
       password: "Password123!",
@@ -103,11 +73,15 @@ test("the list shows only the signed-in user's orders", async ({ page }) => {
     })
     if (login.ok()) {
       const otherToken = (await login.json()).access_token
-      const otherHeaders = { Authorization: `Bearer ${otherToken}` }
-      const otherOrder = await paidOrderFor(page, otherHeaders)
+      const otherShopper = {
+        email: `other-${suffix}@example.com`,
+        token: otherToken,
+        headers: { Authorization: `Bearer ${otherToken}` },
+      }
+      const otherOrder = await paidOrderFor(page, otherShopper, product.id)
 
       const otherList = await page.request.get(`${API}/api/v1/orders`, {
-        headers: otherHeaders,
+        headers: otherShopper.headers,
       })
       const otherIds = (await otherList.json()).map(
         (order: { id: string }) => order.id,
@@ -122,9 +96,8 @@ test("the list shows only the signed-in user's orders", async ({ page }) => {
   await expect(page.getByRole("cell", { name: mine.slice(0, 8) })).toBeVisible()
 })
 
-test("the detail renders the timeline", async ({ page }) => {
-  const headers = await authHeaders(page)
-  const orderId = await paidOrderFor(page, headers)
+test("the detail renders the timeline", async ({ page, shopper, product }) => {
+  const orderId = await paidOrderFor(page, shopper, product.id)
 
   await page.goto(`/orders/${orderId}`)
 
@@ -141,9 +114,13 @@ test("the detail renders the timeline", async ({ page }) => {
   ).toBeVisible()
 })
 
-test("a pending order can be cancelled from the detail", async ({ page }) => {
-  const headers = await authHeaders(page)
-  const orderId = await paidOrderFor(page, headers)
+test("a pending order can be cancelled from the detail", async ({
+  page,
+  shopper,
+  product,
+}) => {
+  const headers = shopper.headers
+  const orderId = await paidOrderFor(page, shopper, product.id)
 
   // No real pending order exists in the disposable stack, because checkout
   // settles synchronously through the mock self-callback. Stub the reads and
@@ -175,9 +152,13 @@ test("a pending order can be cancelled from the detail", async ({ page }) => {
   await expect(page.getByText("Order cancelled")).toBeVisible()
 })
 
-test("requesting a refund shows the pending state", async ({ page }) => {
-  const headers = await authHeaders(page)
-  const orderId = await paidOrderFor(page, headers)
+test("requesting a refund shows the pending state", async ({
+  page,
+  shopper,
+  product,
+}) => {
+  const headers = shopper.headers
+  const orderId = await paidOrderFor(page, shopper, product.id)
 
   await page.goto(`/orders/${orderId}`)
   await page
@@ -201,9 +182,14 @@ test("requesting a refund shows the pending state", async ({ page }) => {
   expect(rows[0].status).toBe("requested")
 })
 
-test("a rejected refund shows its reason", async ({ page }) => {
-  const headers = await authHeaders(page)
-  const orderId = await paidOrderFor(page, headers)
+test("a rejected refund shows its reason", async ({
+  page,
+  shopper,
+  admin,
+  product,
+}) => {
+  const headers = shopper.headers
+  const orderId = await paidOrderFor(page, shopper, product.id)
   const created = await page.request.post(
     `${API}/api/v1/orders/${orderId}/refund-requests`,
     { headers, data: { reason: "Please refund." } },
@@ -212,7 +198,7 @@ test("a rejected refund shows its reason", async ({ page }) => {
   const requestId = (await created.json()).id
   const rejected = await page.request.post(
     `${API}/api/v1/admin/refund-requests/${requestId}/reject`,
-    { headers, data: { reason: "Outside the refund window." } },
+    { headers: admin, data: { reason: "Outside the refund window." } },
   )
   expect(rejected.ok()).toBeTruthy()
 
@@ -225,13 +211,15 @@ test("a rejected refund shows its reason", async ({ page }) => {
   ).toBeVisible()
 })
 
-test("another user's order is not reachable", async ({ page }) => {
-  const headers = await authHeaders(page)
-  const orderId = await paidOrderFor(page, headers)
+test("another user's order is not reachable", async ({
+  page,
+  shopper,
+  product,
+}) => {
+  const orderId = await paidOrderFor(page, shopper, product.id)
 
   const suffix = Date.now().toString(36)
-  const created = await page.request.post(`${API}/api/v1/users/`, {
-    headers,
+  const created = await page.request.post(`${API}/api/v1/users/signup`, {
     data: {
       email: `visitor-${suffix}@example.com`,
       password: "Password123!",
@@ -257,9 +245,11 @@ test("another user's order is not reachable", async ({ page }) => {
 
 test("a refund_requested order is signposted as under review", async ({
   page,
+  shopper,
+  product,
 }) => {
-  const headers = await authHeaders(page)
-  const orderId = await paidOrderFor(page, headers)
+  const headers = shopper.headers
+  const orderId = await paidOrderFor(page, shopper, product.id)
   const created = await page.request.post(
     `${API}/api/v1/orders/${orderId}/refund-requests`,
     { headers, data: { reason: "Please review." } },
@@ -288,9 +278,11 @@ test("a refund_requested order is signposted as under review", async ({
 
 test("a customer can withdraw a request that is still under review", async ({
   page,
+  shopper,
+  product,
 }) => {
-  const headers = await authHeaders(page)
-  const orderId = await paidOrderFor(page, headers)
+  const headers = shopper.headers
+  const orderId = await paidOrderFor(page, shopper, product.id)
   const created = await page.request.post(
     `${API}/api/v1/orders/${orderId}/refund-requests`,
     { headers, data: { reason: "Changed my mind." } },
@@ -317,9 +309,12 @@ test("a customer can withdraw a request that is still under review", async ({
 
 test("a rejected request offers another attempt until the cap", async ({
   page,
+  shopper,
+  admin,
+  product,
 }) => {
-  const headers = await authHeaders(page)
-  const orderId = await paidOrderFor(page, headers)
+  const headers = shopper.headers
+  const orderId = await paidOrderFor(page, shopper, product.id)
 
   const first = await page.request.post(
     `${API}/api/v1/orders/${orderId}/refund-requests`,
@@ -328,7 +323,7 @@ test("a rejected request offers another attempt until the cap", async ({
   const firstId = (await first.json()).id
   await page.request.post(
     `${API}/api/v1/admin/refund-requests/${firstId}/reject`,
-    { headers, data: { reason: "Outside the refund window." } },
+    { headers: admin, data: { reason: "Outside the refund window." } },
   )
 
   await page.goto(`/orders/${orderId}`)

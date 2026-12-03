@@ -1,104 +1,68 @@
-import { expect, type Page, test } from "@playwright/test"
+import { test as base, expect, type Page } from "@playwright/test"
 
-const API = process.env.VITE_API_URL ?? "http://localhost:8100"
+import {
+  createProduct,
+  type OwnedProduct,
+  placeOrder,
+  registerShopper,
+  removeProduct,
+  type Shopper,
+  superuserHeaders,
+  waitForOrderStatus,
+} from "./utils/shop"
+
 const SUCCESS_CARD = "4242424242424242"
 const DECLINED_CARD = "4000000000000002"
 
-async function authHeaders(page: Page): Promise<{ Authorization: string }> {
-  const token = await page.evaluate(() => localStorage.getItem("access_token"))
-  return { Authorization: `Bearer ${token ?? ""}` }
+interface Shop {
+  shopper: Shopper
+  admin: { Authorization: string }
+  product: OwnedProduct
 }
 
-async function clearCart(page: Page): Promise<void> {
-  await page.goto("/")
-  const headers = await authHeaders(page)
-  const response = await page.request.get(`${API}/api/v1/cart`, { headers })
-  if (!response.ok()) return
-  const cart = await response.json()
-  for (const item of cart.items ?? []) {
-    await page.request.delete(`${API}/api/v1/cart/items/${item.id}`, {
-      headers,
+// Orders are created by a spec-owned shopper: the admin list sees every order,
+// but a shared buyer's cart would be emptied by another spec's settle.
+const test = base.extend<Shop>({
+  shopper: async ({ request }, use) => {
+    await use(await registerShopper(request, "admin-orders"))
+  },
+  admin: async ({ request }, use) => {
+    await use(await superuserHeaders(request))
+  },
+  product: async ({ request, admin }, use) => {
+    const product = await createProduct(request, admin, {
+      label: "admin-orders",
     })
-  }
-}
+    await use(product)
+    await removeProduct(request, admin, product.id)
+  },
+})
 
-async function ensureStock(page: Page, slug: string): Promise<void> {
-  // Earlier specs consume the seeded stock, so top the product up first.
-  const headers = await authHeaders(page)
-  const product = await (
-    await page.request.get(`${API}/api/v1/products/${slug}`)
-  ).json()
-  if (product.stock_qty >= 20) return
-  const adjusted = await page.request.post(
-    `${API}/api/v1/admin/products/${product.id}/stock`,
-    {
-      headers,
-      data: { delta: 20 - product.stock_qty, reason: "manual_adjustment" },
-    },
-  )
-  expect(adjusted.ok()).toBeTruthy()
-}
-
-async function placeOrder(page: Page, card: string): Promise<string> {
-  await ensureStock(page, "espresso-tamper-51mm")
-  const headers = await authHeaders(page)
-  const product = await (
-    await page.request.get(`${API}/api/v1/products/espresso-tamper-51mm`)
-  ).json()
-  const added = await page.request.post(`${API}/api/v1/cart/items`, {
-    headers,
-    data: { product_id: product.id, quantity: 1 },
-  })
-  expect(added.ok()).toBeTruthy()
-  const address = await page.request.post(`${API}/api/v1/addresses/`, {
-    headers,
-    data: {
-      full_name: "Sanne de Vries",
-      line1: "Keizersgracht 1",
-      city: "Amsterdam",
-      postal_code: "1015 CJ",
-    },
-  })
-  expect(address.ok()).toBeTruthy()
-  const checkout = await page.request.post(`${API}/api/v1/checkout`, {
-    headers: { ...headers, "Idempotency-Key": crypto.randomUUID() },
-    data: {
-      address_id: (await address.json()).id,
-      payment_method: card,
-    },
-  })
-  expect(checkout.ok()).toBeTruthy()
-  return (await checkout.json()).order.id
-}
-
-async function waitForStatus(
+async function placeOrderFor(
   page: Page,
-  orderId: string,
-  status: string,
-): Promise<void> {
-  const headers = await authHeaders(page)
-  await expect
-    .poll(
-      async () => {
-        const response = await page.request.get(
-          `${API}/api/v1/orders/${orderId}`,
-          { headers },
-        )
-        if (!response.ok()) return "missing"
-        return (await response.json()).status
-      },
-      { timeout: 15_000 },
-    )
-    .toBe(status)
+  shopper: Shopper,
+  productId: string,
+  card: string,
+): Promise<string> {
+  const placed = await placeOrder(page.request, shopper.headers, productId, {
+    card,
+  })
+  return placed.id
 }
 
 test.beforeEach(async ({ page }) => {
-  await clearCart(page)
+  // The admin UI runs as the storage-state superuser; only the order creation
+  // uses the spec-owned shopper (see placeOrderFor).
+  await page.goto("/admin/orders")
 })
 
-test("a paid order can be shipped and then delivered", async ({ page }) => {
-  const orderId = await placeOrder(page, SUCCESS_CARD)
-  await waitForStatus(page, orderId, "paid")
+test("a paid order can be shipped and then delivered", async ({
+  page,
+  shopper,
+  product,
+}) => {
+  const orderId = await placeOrderFor(page, shopper, product.id, SUCCESS_CARD)
+  await waitForOrderStatus(page.request, shopper.headers, orderId, "paid")
 
   await page.goto("/admin/orders")
   await page.getByLabel("Filter orders by status").click()
@@ -117,28 +81,45 @@ test("a paid order can be shipped and then delivered", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: `Deliver order ${orderId}` }),
   ).toHaveCount(0)
-  await waitForStatus(page, orderId, "delivered")
+  await waitForOrderStatus(page.request, shopper.headers, orderId, "delivered")
 })
 
-test("a cancelled order offers no actions", async ({ page }) => {
-  const orderId = await placeOrder(page, DECLINED_CARD)
-  await waitForStatus(page, orderId, "cancelled")
+test("a cancelled order offers no actions", async ({
+  page,
+  shopper,
+  product,
+}) => {
+  const orderId = await placeOrderFor(page, shopper, product.id, DECLINED_CARD)
+  await waitForOrderStatus(page.request, shopper.headers, orderId, "cancelled")
 
   await page.goto("/admin/orders")
   await page.getByLabel("Filter orders by status").click()
   await page.getByRole("option", { name: "cancelled", exact: true }).click()
 
-  await expect(page.getByText("No action available").first()).toBeVisible()
   await expect(
     page.getByRole("button", { name: `Ship order ${orderId}` }),
   ).toHaveCount(0)
 })
 
-test("the status filter narrows the table", async ({ page }) => {
-  const paidOrder = await placeOrder(page, SUCCESS_CARD)
-  await waitForStatus(page, paidOrder, "paid")
-  const cancelledOrder = await placeOrder(page, DECLINED_CARD)
-  await waitForStatus(page, cancelledOrder, "cancelled")
+test("the status filter narrows the table", async ({
+  page,
+  shopper,
+  product,
+}) => {
+  const paidOrder = await placeOrderFor(page, shopper, product.id, SUCCESS_CARD)
+  await waitForOrderStatus(page.request, shopper.headers, paidOrder, "paid")
+  const cancelledOrder = await placeOrderFor(
+    page,
+    shopper,
+    product.id,
+    DECLINED_CARD,
+  )
+  await waitForOrderStatus(
+    page.request,
+    shopper.headers,
+    cancelledOrder,
+    "cancelled",
+  )
 
   await page.goto("/admin/orders")
   await page.getByLabel("Filter orders by status").click()

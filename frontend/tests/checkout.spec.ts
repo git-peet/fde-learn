@@ -1,30 +1,50 @@
-import { expect, type Page, test } from "@playwright/test"
+import { test as base, expect, type Page } from "@playwright/test"
+
+import {
+  actAs,
+  clearCart,
+  createProduct,
+  type OwnedProduct,
+  registerShopper,
+  removeProduct,
+  type Shopper,
+  superuserHeaders,
+} from "./utils/shop"
 
 const API = process.env.VITE_API_URL ?? "http://localhost:8100"
-const SEEDED_SLUG = "ethiopia-guji-natural-250g"
-const SEEDED_NAME = "Ethiopia Guji Natural 250 g"
 const SUCCESS_CARD = "4242424242424242"
 const FAILING_CARD = "4000000000000002"
 
-async function authHeaders(page: Page): Promise<{ Authorization: string }> {
-  const token = await page.evaluate(() => localStorage.getItem("access_token"))
-  return { Authorization: `Bearer ${token ?? ""}` }
+type Shop = {
+  shopper: Shopper
+  admin: { Authorization: string }
+  product: OwnedProduct
+  scarce: OwnedProduct
 }
 
-async function clearCart(page: Page): Promise<void> {
-  await page.goto("/")
-  const headers = await authHeaders(page)
-  const response = await page.request.get(`${API}/api/v1/cart`, { headers })
-  const cart = await response.json()
-  for (const item of cart.items ?? []) {
-    await page.request.delete(`${API}/api/v1/cart/items/${item.id}`, {
-      headers,
+// Own shopper and products per test: a settle empties the buyer's cart, so a
+// shared account cannot be used across specs.
+const test = base.extend<Shop>({
+  shopper: async ({ request }, use) => {
+    await use(await registerShopper(request, "checkout"))
+  },
+  admin: async ({ request }, use) => {
+    await use(await superuserHeaders(request))
+  },
+  product: async ({ request, admin }, use) => {
+    const product = await createProduct(request, admin, { label: "checkout" })
+    await use(product)
+    await removeProduct(request, admin, product.id)
+  },
+  scarce: async ({ request, admin }, use) => {
+    const product = await createProduct(request, admin, {
+      label: "scarce",
+      stock: 5,
     })
-  }
-  if (cart.coupon) {
-    await page.request.delete(`${API}/api/v1/cart/coupon`, { headers })
-  }
-}
+    await use(product)
+    await removeProduct(request, admin, product.id)
+  },
+})
 
 async function addProductFromDetail(page: Page, slug: string): Promise<void> {
   await page.goto(`/products/${slug}`)
@@ -34,6 +54,10 @@ async function addProductFromDetail(page: Page, slug: string): Promise<void> {
 
 async function selectOrCreateAddress(page: Page): Promise<void> {
   const newAddressForm = page.getByRole("form", { name: "New address" })
+  // A brand-new shopper has no addresses, so wait for one of the two states.
+  await expect(
+    newAddressForm.or(page.getByRole("radio").first()).first(),
+  ).toBeVisible({ timeout: 10_000 })
   if (await newAddressForm.isVisible()) {
     await page.getByLabel("Full name").fill("Sanne de Vries")
     await page.getByLabel("Address", { exact: true }).fill("Keizersgracht 1")
@@ -50,14 +74,16 @@ async function selectOrCreateAddress(page: Page): Promise<void> {
   }
 }
 
-test.beforeEach(async ({ page }) => {
-  await clearCart(page)
+test.beforeEach(async ({ page, shopper }) => {
+  await actAs(page, shopper)
+  await clearCart(page.request, shopper.headers)
 })
 
 test("checkout with the success card reaches the confirmation page", async ({
   page,
+  product,
 }) => {
-  await addProductFromDetail(page, SEEDED_SLUG)
+  await addProductFromDetail(page, product.slug)
   await page.getByRole("link", { name: /^Cart/ }).click()
   await page.getByRole("link", { name: "Proceed to checkout" }).click()
 
@@ -74,15 +100,16 @@ test("checkout with the success card reaches the confirmation page", async ({
   // The mock provider posts its own webhook after checkout commits, so the
   // order is paid without any manual step.
   await expect(page.getByText("Paid", { exact: true })).toBeVisible()
-  await expect(page.getByText(SEEDED_NAME)).toBeVisible()
+  await expect(page.getByText(product.name)).toBeVisible()
 })
 
 test("a declined card is cancelled by the provider callback", async ({
   page,
+  product,
 }) => {
   // The mock accepts create_payment for both test cards and declines at
   // confirmation time; its own callback then cancels the order (P3.3/P3.6).
-  await addProductFromDetail(page, SEEDED_SLUG)
+  await addProductFromDetail(page, product.slug)
   await page.goto("/checkout")
   await selectOrCreateAddress(page)
 
@@ -94,7 +121,7 @@ test("a declined card is cancelled by the provider callback", async ({
 
   // A cancelled order does not convert the cart.
   await page.goto("/cart")
-  await expect(page.getByText(SEEDED_NAME)).toBeVisible()
+  await expect(page.getByText(product.name)).toBeVisible()
 })
 
 test("checkout requires a logged-in user", async ({ page }) => {
@@ -113,8 +140,12 @@ test("an empty cart cannot be checked out", async ({ page }) => {
   ).toBeVisible()
 })
 
-test("checkout explains every missing condition", async ({ page }) => {
-  const headers = await authHeaders(page)
+test("checkout explains every missing condition", async ({
+  page,
+  shopper,
+  product,
+}) => {
+  const headers = shopper.headers
   const listing = await page.request.get(`${API}/api/v1/addresses`, { headers })
   for (const address of (await listing.json()).data) {
     await page.request.delete(`${API}/api/v1/addresses/${address.id}`, {
@@ -122,7 +153,7 @@ test("checkout explains every missing condition", async ({ page }) => {
     })
   }
 
-  await addProductFromDetail(page, SEEDED_SLUG)
+  await addProductFromDetail(page, product.slug)
   await page.goto("/checkout")
 
   const blockers = page
@@ -152,20 +183,20 @@ test("checkout explains every missing condition", async ({ page }) => {
   ).toBeDisabled()
 })
 
-test("a stock conflict is explained and blocks payment", async ({ page }) => {
-  const headers = await authHeaders(page)
-  const product = await (
-    await page.request.get(`${API}/api/v1/products/espresso-tamper-51mm`)
-  ).json()
-
+test("a stock conflict is explained and blocks payment", async ({
+  page,
+  admin,
+  shopper,
+  scarce,
+}) => {
   await page.request.post(`${API}/api/v1/cart/items`, {
-    headers,
-    data: { product_id: product.id, quantity: 5 },
+    headers: shopper.headers,
+    data: { product_id: scarce.id, quantity: 5 },
   })
   // Stock is authoritative at checkout: reduce it after the cart was filled.
   const adjusted = await page.request.post(
-    `${API}/api/v1/admin/products/${product.id}/stock`,
-    { headers, data: { delta: -4, reason: "manual_adjustment" } },
+    `${API}/api/v1/admin/products/${scarce.id}/stock`,
+    { headers: admin, data: { delta: -4, reason: "manual_adjustment" } },
   )
   expect(adjusted.ok()).toBeTruthy()
 
@@ -175,7 +206,7 @@ test("a stock conflict is explained and blocks payment", async ({ page }) => {
     .getByRole("alert")
     .filter({ hasText: "Before you can pay" })
   await expect(
-    blockers.getByText(/Only 1 of Espresso Tamper 51 mm in stock/),
+    blockers.getByText(new RegExp(`Only 1 of ${scarce.name} in stock`)),
   ).toBeVisible()
   await expect(
     blockers.getByRole("link", { name: "Back to cart" }),

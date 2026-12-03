@@ -1,9 +1,9 @@
 """Tests for POST /api/v1/checkout (P3.2)."""
 
+import json
 import uuid
 from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -18,10 +18,9 @@ from app.orders.checkout import begin_order
 from app.orders.models import Order, OrderItem
 from app.payments import get_payment_provider
 from app.payments.base import PaymentProviderError
-from app.payments.mock import SUCCESSFUL_TEST_CARD, MockPaymentProvider
+from app.payments.mock import SUCCESSFUL_TEST_CARD
 from app.payments.models import Payment
 from app.shop.models import Address, Cart, CartItem, Coupon
-from tests.utils.user import authentication_token_from_email
 
 API = settings.API_V1_STR
 CHECKOUT_URL = f"{API}/checkout"
@@ -103,9 +102,7 @@ def shop(db: Session) -> Generator[dict[str, Any]]:
         db.commit()
         db.exec(
             delete(StockMovement).where(
-                col(StockMovement.product_id).in_(
-                    [beans.id, filters.id, grinder.id]
-                )
+                col(StockMovement.product_id).in_([beans.id, filters.id, grinder.id])
             )
         )
         db.commit()
@@ -163,9 +160,7 @@ def add_item(
     assert response.status_code == 200, response.text
 
 
-def apply_coupon(
-    client: TestClient, headers: dict[str, str], code: str
-) -> None:
+def apply_coupon(client: TestClient, headers: dict[str, str], code: str) -> None:
     response = client.post(COUPON_URL, headers=headers, json={"code": code})
     assert response.status_code == 200, response.text
 
@@ -509,9 +504,7 @@ def test_unknown_address_is_rejected(
 ) -> None:
     add_item(client, superuser_token_headers, shop["beans"].id, 1)
 
-    response = checkout(
-        client, superuser_token_headers, str(uuid.uuid4())
-    )
+    response = checkout(client, superuser_token_headers, str(uuid.uuid4()))
 
     assert response.status_code == 404
 
@@ -579,8 +572,78 @@ def test_concurrent_checkouts_for_the_last_item_yield_one_success(
     assert statuses == [201, 409]
     assert stock_of(db, product.id) == 0
     assert db.exec(select(func.count()).select_from(Order)).one() == 1
-    assert db.exec(
-        select(func.count())
-        .select_from(StockMovement)
-        .where(col(StockMovement.product_id) == product.id)
-    ).one() == 1
+    assert (
+        db.exec(
+            select(func.count())
+            .select_from(StockMovement)
+            .where(col(StockMovement.product_id) == product.id)
+        ).one()
+        == 1
+    )
+
+
+def test_reading_the_cart_between_add_and_checkout_keeps_the_items(
+    client: TestClient,
+    db: Session,
+    normal_user_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    """Reproduces the browser sequence that reported an empty cart at checkout."""
+    add_item(client, normal_user_token_headers, shop["beans"].id)
+
+    cart = client.get(f"{API}/cart", headers=normal_user_token_headers)
+    assert cart.status_code == 200, cart.text
+    assert [item["product_id"] for item in cart.json()["items"]] == [
+        str(shop["beans"].id)
+    ]
+
+    address_id = make_address(client, normal_user_token_headers)
+    response = checkout(client, normal_user_token_headers, address_id)
+
+    assert response.status_code == 201, response.text
+
+
+def test_a_cart_can_be_refilled_after_a_settled_order(
+    client: TestClient,
+    db: Session,
+    normal_user_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    """The webhook closes and empties the cart; a new add must work again."""
+    from app.payments.mock import MOCK_WEBHOOK_SECRET
+    from app.payments.signatures import WEBHOOK_SIGNATURE_HEADER, sign_payload
+
+    add_item(client, normal_user_token_headers, shop["beans"].id)
+    address_id = make_address(client, normal_user_token_headers)
+    placed = checkout(client, normal_user_token_headers, address_id)
+    assert placed.status_code == 201, placed.text
+
+    reference = placed.json()["payment"]["reference"]
+    body = json.dumps(
+        {"event_id": f"evt_{uuid.uuid4().hex}", "payment_reference": reference}
+    ).encode()
+    settled = client.post(
+        f"{API}/webhooks/payments",
+        content=body,
+        headers={
+            "Content-Type": "application/json",
+            WEBHOOK_SIGNATURE_HEADER: sign_payload(MOCK_WEBHOOK_SECRET, body),
+        },
+    )
+    assert settled.status_code == 200, settled.text
+    assert settled.json()["action"] == "paid"
+
+    db.expire_all()
+    reopened = client.get(f"{API}/cart", headers=normal_user_token_headers)
+    assert reopened.json()["items"] == []
+
+    add_item(client, normal_user_token_headers, shop["filters"].id)
+    try:
+        second = checkout(client, normal_user_token_headers, address_id)
+        assert second.status_code == 201, second.text
+    finally:
+        # Leave no processed-event marker behind for tests that count them.
+        from app.payments.models import ProcessedWebhookEvent
+
+        db.exec(delete(ProcessedWebhookEvent))
+        db.commit()
