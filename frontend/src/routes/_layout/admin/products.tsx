@@ -50,8 +50,9 @@ function AdminProducts() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
         <p className="text-muted-foreground">
-          Manage the catalogue and adjust stock. Every adjustment is recorded in
-          the stock ledger.
+          Create products, edit their details, adjust stock and withdraw them
+          from sale. Deactivation is the usual way to stop selling a product;
+          deleting only works while no order or stock history refers to it.
         </p>
       </div>
 
