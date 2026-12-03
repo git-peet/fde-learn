@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
-import { useState } from "react"
+import { useEffect } from "react"
 
 import { AdminOrdersService, UsersService } from "@/client"
 import OrdersTable from "@/components/Admin/OrdersTable"
@@ -27,7 +27,26 @@ const STATUSES = [
   "refunded",
 ]
 
+interface OrdersSearch {
+  page: number
+  status?: string
+}
+
+function positiveInteger(value: unknown): number | undefined {
+  const parsed = typeof value === "string" ? Number(value) : value
+  if (typeof parsed !== "number" || !Number.isFinite(parsed)) return undefined
+  const rounded = Math.floor(parsed)
+  return rounded > 0 ? rounded : undefined
+}
+
 export const Route = createFileRoute("/_layout/admin/orders")({
+  validateSearch: (search: Record<string, unknown>): OrdersSearch => ({
+    page: positiveInteger(search.page) ?? 1,
+    status:
+      typeof search.status === "string" && STATUSES.includes(search.status)
+        ? search.status
+        : undefined,
+  }),
   component: AdminOrders,
   beforeLoad: async () => {
     const { data: user } = await UsersService.readUserMe()
@@ -41,17 +60,19 @@ export const Route = createFileRoute("/_layout/admin/orders")({
 })
 
 function AdminOrders() {
-  const [status, setStatus] = useState("all")
-  const [page, setPage] = useState(0)
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const status = search.status ?? "all"
+  const skip = (search.page - 1) * PAGE_SIZE
 
   const ordersQuery = useQuery({
-    queryKey: ["admin-orders", status, page],
+    queryKey: ["admin-orders", status, search.page],
     queryFn: async () =>
       (
         await AdminOrdersService.ordersListOrders({
           query: {
             status: status === "all" ? null : status,
-            skip: page * PAGE_SIZE,
+            skip,
             limit: PAGE_SIZE,
           },
         })
@@ -59,6 +80,22 @@ function AdminOrders() {
   })
 
   const orders = ordersQuery.data
+
+  // The API exposes no total, so step back when a page runs past the end.
+  useEffect(() => {
+    if (!ordersQuery.isPending && orders?.length === 0 && search.page > 1) {
+      void navigate({
+        search: (previous) => ({ ...previous, page: previous.page - 1 }),
+        replace: true,
+      })
+    }
+  }, [navigate, orders, ordersQuery.isPending, search.page])
+
+  const goToPage = (page: number) => {
+    void navigate({
+      search: (previous) => ({ ...previous, page: Math.max(1, page) }),
+    })
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -75,8 +112,14 @@ function AdminOrders() {
         <Select
           value={status}
           onValueChange={(value) => {
-            setStatus(value)
-            setPage(0)
+            // A different result set always starts at the first page.
+            void navigate({
+              search: (previous) => ({
+                ...previous,
+                status: value === "all" ? undefined : value,
+                page: 1,
+              }),
+            })
           }}
         >
           <SelectTrigger id="order-status" aria-label="Filter orders by status">
@@ -113,8 +156,8 @@ function AdminOrders() {
           type="button"
           variant="outline"
           size="sm"
-          disabled={page === 0}
-          onClick={() => setPage((current) => Math.max(0, current - 1))}
+          disabled={search.page <= 1}
+          onClick={() => goToPage(search.page - 1)}
         >
           Newer
         </Button>
@@ -123,12 +166,12 @@ function AdminOrders() {
           variant="outline"
           size="sm"
           disabled={!orders || orders.length < PAGE_SIZE}
-          onClick={() => setPage((current) => current + 1)}
+          onClick={() => goToPage(search.page + 1)}
         >
           Older
         </Button>
         <span className="text-sm text-muted-foreground" aria-live="polite">
-          Page {page + 1}
+          Page {search.page}
         </span>
       </div>
     </div>

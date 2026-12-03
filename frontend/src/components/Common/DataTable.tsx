@@ -2,6 +2,8 @@ import {
   type ColumnDef,
   createPaginatedRowModel,
   flexRender,
+  type OnChangeFn,
+  type PaginationState,
   type RowData,
   rowPaginationFeature,
   tableFeatures,
@@ -41,16 +43,35 @@ export type DataTableFeatures = typeof dataTableFeatures
 interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<DataTableFeatures, TData>[]
   data: TData[]
+  /**
+   * Optional controlled pagination. Pass both props to let a route own the
+   * page (for example in the URL); omit them to keep the table managing its
+   * own page, which is the behaviour every other caller relies on.
+   */
+  pagination?: PaginationState
+  onPaginationChange?: OnChangeFn<PaginationState>
 }
 
 export function DataTable<TData extends RowData>({
   columns,
   data,
+  pagination,
+  onPaginationChange,
 }: DataTableProps<TData>) {
+  const controlled =
+    pagination !== undefined && onPaginationChange !== undefined
   const table = useTable({
     features: dataTableFeatures,
     data,
     columns,
+    ...(controlled
+      ? {
+          state: { pagination },
+          onPaginationChange,
+          // A controlled page must survive data invalidation after a mutation.
+          autoResetPageIndex: false,
+        }
+      : {}),
   })
 
   return (
