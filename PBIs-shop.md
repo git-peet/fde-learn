@@ -361,6 +361,18 @@ reject with reason, retry. No customer-facing provider details.
 
 **Acceptance:** browser tests for approval, rejection, provider failure and retry; authorization enforced.
 
+### P4.9 — Keep the storefront catalogue page across filter changes
+
+**Found in P4.8:** the customer-facing `/products` page has the same latent page-reset bug — its search
+patch merges the previous page, so filtering can leave the table on a page that no longer exists. The admin
+fix does not cover it because the storefront uses a different, server-driven query path.
+
+**Scope:** apply the P4.8 pattern to the storefront catalogue (URL-driven page, clamp out of range, reset to
+page 1 on filter change). Frontend only.
+
+**Tests:** filtering from page 3 lands on page 1; a deep link renders the right page; the browser back
+button restores the previous page.
+
 ### P4.7 — Give admins full product control in the UI
 
 **Learning outcomes:** why an API that supports partial updates is not the same as a usable admin surface;
