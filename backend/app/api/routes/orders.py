@@ -19,6 +19,7 @@ from app.orders.state import ORDER_STATUS_PENDING, CheckoutConflict
 from app.outbox.events import CANCELLATION_REASON_CUSTOMER
 from app.payments.models import Payment
 from app.refunds import service as refund_service
+from app.refunds.models import RefundRequest
 from app.refunds.schemas import RefundRequestCreate, RefundRequestPublic
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -93,6 +94,20 @@ def request_refund(
     except CheckoutConflict as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     return RefundRequestPublic.model_validate(request)
+
+
+@router.get("/{order_id}/refund-requests", response_model=list[RefundRequestPublic])
+def read_refund_requests(
+    *, session: SessionDep, current_user: CurrentUser, order_id: uuid.UUID
+) -> Any:
+    """The caller's refund requests for one of their orders, newest first."""
+    order = _own_order(session, current_user.id, order_id)
+    rows = session.exec(
+        select(RefundRequest)
+        .where(col(RefundRequest.order_id) == order.id)
+        .order_by(col(RefundRequest.created_at).desc(), col(RefundRequest.id).desc())
+    ).all()
+    return [RefundRequestPublic.model_validate(row) for row in rows]
 
 
 @router.post("/{order_id}/cancel", response_model=OrderDetailPublic)

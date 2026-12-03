@@ -41,6 +41,15 @@ export default function StorefrontHeader() {
         <div className="flex items-center gap-4">
           {loggedIn ? (
             <Link
+              to="/orders"
+              search={{ page: 1 }}
+              className="text-sm font-medium text-muted-foreground hover:text-foreground"
+            >
+              Orders
+            </Link>
+          ) : null}
+          {loggedIn ? (
+            <Link
               to="/cart"
               className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
               aria-label={`Cart, ${cartCount} item${cartCount === 1 ? "" : "s"}`}

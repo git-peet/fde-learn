@@ -3041,6 +3041,38 @@ export type ordersReadOrderResponses = {
 
 export type ordersReadOrderResponse = ordersReadOrderResponses[keyof ordersReadOrderResponses];
 
+export type ordersReadRefundRequestsData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/{order_id}/refund-requests';
+};
+
+export type ordersReadRefundRequestsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type ordersReadRefundRequestsError = ordersReadRefundRequestsErrors[keyof ordersReadRefundRequestsErrors];
+
+export type ordersReadRefundRequestsResponses = {
+    /**
+     * Response Orders-Read Refund Requests
+     *
+     * Successful Response
+     */
+    200: Array<RefundRequestPublic>;
+};
+
+export type ordersReadRefundRequestsResponse = ordersReadRefundRequestsResponses[keyof ordersReadRefundRequestsResponses];
+
 export type ordersRequestRefundData = {
     body: RefundRequestCreate;
     path: {

@@ -29,9 +29,11 @@ import { Route as LayoutAdminEventsRouteImport } from './routes/_layout/admin/ev
 import { Route as LayoutAdminOrdersRouteImport } from './routes/_layout/admin/orders'
 import { Route as LayoutAdminProductsRouteImport } from './routes/_layout/admin/products'
 import { Route as LayoutAdminRefundsRouteImport } from './routes/_layout/admin/refunds'
+import { Route as StorefrontOrdersIndexRouteImport } from './routes/_storefront/orders/index'
 import { Route as StorefrontOrdersIdRouteImport } from './routes/_storefront/orders/$id'
 import { Route as StorefrontProductsIndexRouteImport } from './routes/_storefront/products/index'
 import { Route as StorefrontProductsSlugRouteImport } from './routes/_storefront/products/$slug'
+import { Route as StorefrontOrdersIdIndexRouteImport } from './routes/_storefront/orders/$id/index'
 import { Route as StorefrontOrdersIdConfirmationRouteImport } from './routes/_storefront/orders/$id/confirmation'
 
 const LayoutRoute = LayoutRouteImport.update({
@@ -132,6 +134,11 @@ const LayoutAdminRefundsRoute = LayoutAdminRefundsRouteImport.update({
   path: '/refunds',
   getParentRoute: () => LayoutAdminRoute,
 } as any)
+const StorefrontOrdersIndexRoute = StorefrontOrdersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StorefrontOrdersRoute,
+} as any)
 const StorefrontOrdersIdRoute = StorefrontOrdersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -146,6 +153,11 @@ const StorefrontProductsSlugRoute = StorefrontProductsSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => StorefrontProductsRoute,
+} as any)
+const StorefrontOrdersIdIndexRoute = StorefrontOrdersIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StorefrontOrdersIdRoute,
 } as any)
 const StorefrontOrdersIdConfirmationRoute =
   StorefrontOrdersIdConfirmationRouteImport.update({
@@ -175,8 +187,10 @@ export interface FileRoutesByFullPath {
   '/orders/$id': typeof StorefrontOrdersIdRouteWithChildren
   '/products/$slug': typeof StorefrontProductsSlugRoute
   '/admin/': typeof LayoutAdminIndexRoute
+  '/orders/': typeof StorefrontOrdersIndexRoute
   '/products/': typeof StorefrontProductsIndexRoute
   '/orders/$id/confirmation': typeof StorefrontOrdersIdConfirmationRoute
+  '/orders/$id/': typeof StorefrontOrdersIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof StorefrontIndexRoute
@@ -189,16 +203,16 @@ export interface FileRoutesByTo {
   '/settings': typeof LayoutSettingsRoute
   '/cart': typeof StorefrontCartRoute
   '/checkout': typeof StorefrontCheckoutRoute
-  '/orders': typeof StorefrontOrdersRouteWithChildren
   '/admin/events': typeof LayoutAdminEventsRoute
   '/admin/orders': typeof LayoutAdminOrdersRoute
   '/admin/products': typeof LayoutAdminProductsRoute
   '/admin/refunds': typeof LayoutAdminRefundsRoute
-  '/orders/$id': typeof StorefrontOrdersIdRouteWithChildren
   '/products/$slug': typeof StorefrontProductsSlugRoute
   '/admin': typeof LayoutAdminIndexRoute
+  '/orders': typeof StorefrontOrdersIndexRoute
   '/products': typeof StorefrontProductsIndexRoute
   '/orders/$id/confirmation': typeof StorefrontOrdersIdConfirmationRoute
+  '/orders/$id': typeof StorefrontOrdersIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -224,8 +238,10 @@ export interface FileRoutesById {
   '/_storefront/orders/$id': typeof StorefrontOrdersIdRouteWithChildren
   '/_storefront/products/$slug': typeof StorefrontProductsSlugRoute
   '/_layout/admin/': typeof LayoutAdminIndexRoute
+  '/_storefront/orders/': typeof StorefrontOrdersIndexRoute
   '/_storefront/products/': typeof StorefrontProductsIndexRoute
   '/_storefront/orders/$id/confirmation': typeof StorefrontOrdersIdConfirmationRoute
+  '/_storefront/orders/$id/': typeof StorefrontOrdersIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -250,8 +266,10 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/products/$slug'
     | '/admin/'
+    | '/orders/'
     | '/products/'
     | '/orders/$id/confirmation'
+    | '/orders/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -264,16 +282,16 @@ export interface FileRouteTypes {
     | '/settings'
     | '/cart'
     | '/checkout'
-    | '/orders'
     | '/admin/events'
     | '/admin/orders'
     | '/admin/products'
     | '/admin/refunds'
-    | '/orders/$id'
     | '/products/$slug'
     | '/admin'
+    | '/orders'
     | '/products'
     | '/orders/$id/confirmation'
+    | '/orders/$id'
   id:
     | '__root__'
     | '/_layout'
@@ -298,8 +316,10 @@ export interface FileRouteTypes {
     | '/_storefront/orders/$id'
     | '/_storefront/products/$slug'
     | '/_layout/admin/'
+    | '/_storefront/orders/'
     | '/_storefront/products/'
     | '/_storefront/orders/$id/confirmation'
+    | '/_storefront/orders/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -453,6 +473,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAdminRefundsRouteImport
       parentRoute: typeof LayoutAdminRoute
     }
+    '/_storefront/orders/': {
+      id: '/_storefront/orders/'
+      path: '/'
+      fullPath: '/orders/'
+      preLoaderRoute: typeof StorefrontOrdersIndexRouteImport
+      parentRoute: typeof StorefrontOrdersRoute
+    }
     '/_storefront/orders/$id': {
       id: '/_storefront/orders/$id'
       path: '/$id'
@@ -473,6 +500,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/products/$slug'
       preLoaderRoute: typeof StorefrontProductsSlugRouteImport
       parentRoute: typeof StorefrontProductsRoute
+    }
+    '/_storefront/orders/$id/': {
+      id: '/_storefront/orders/$id/'
+      path: '/'
+      fullPath: '/orders/$id/'
+      preLoaderRoute: typeof StorefrontOrdersIdIndexRouteImport
+      parentRoute: typeof StorefrontOrdersIdRoute
     }
     '/_storefront/orders/$id/confirmation': {
       id: '/_storefront/orders/$id/confirmation'
@@ -523,10 +557,12 @@ const LayoutRouteWithChildren =
 
 interface StorefrontOrdersIdRouteChildren {
   StorefrontOrdersIdConfirmationRoute: typeof StorefrontOrdersIdConfirmationRoute
+  StorefrontOrdersIdIndexRoute: typeof StorefrontOrdersIdIndexRoute
 }
 
 const StorefrontOrdersIdRouteChildren: StorefrontOrdersIdRouteChildren = {
   StorefrontOrdersIdConfirmationRoute: StorefrontOrdersIdConfirmationRoute,
+  StorefrontOrdersIdIndexRoute: StorefrontOrdersIdIndexRoute,
 }
 
 const StorefrontOrdersIdRouteWithChildren =
@@ -534,10 +570,12 @@ const StorefrontOrdersIdRouteWithChildren =
 
 interface StorefrontOrdersRouteChildren {
   StorefrontOrdersIdRoute: typeof StorefrontOrdersIdRouteWithChildren
+  StorefrontOrdersIndexRoute: typeof StorefrontOrdersIndexRoute
 }
 
 const StorefrontOrdersRouteChildren: StorefrontOrdersRouteChildren = {
   StorefrontOrdersIdRoute: StorefrontOrdersIdRouteWithChildren,
+  StorefrontOrdersIndexRoute: StorefrontOrdersIndexRoute,
 }
 
 const StorefrontOrdersRouteWithChildren =

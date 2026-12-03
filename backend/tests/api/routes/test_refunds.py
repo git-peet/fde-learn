@@ -235,3 +235,125 @@ def test_requesting_a_refund_requires_authentication(
 ) -> None:
     response = client.post(f"{API}/orders/{uuid.uuid4()}/refund-requests", json={})
     assert response.status_code == 401
+
+
+def test_the_customer_can_read_their_own_refund_requests(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid")
+    created = client.post(
+        f"{API}/orders/{order_id}/refund-requests",
+        headers=superuser_token_headers,
+        json={"reason": "Stale beans."},
+    )
+    assert created.status_code == 200, created.text
+
+    response = client.get(
+        f"{API}/orders/{order_id}/refund-requests",
+        headers=superuser_token_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    rows = response.json()
+    assert [row["id"] for row in rows] == [created.json()["id"]]
+    assert rows[0]["status"] == "requested"
+    assert rows[0]["reason"] == "Stale beans."
+
+
+def test_reading_refund_requests_is_owner_scoped(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    normal_user_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid")
+    created = client.post(
+        f"{API}/orders/{order_id}/refund-requests",
+        headers=superuser_token_headers,
+        json={},
+    )
+    assert created.status_code == 200, created.text
+
+    foreign = client.get(
+        f"{API}/orders/{order_id}/refund-requests",
+        headers=normal_user_token_headers,
+    )
+
+    assert foreign.status_code == 404, foreign.text
+
+
+def test_an_order_without_requests_returns_an_empty_list(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid")
+
+    response = client.get(
+        f"{API}/orders/{order_id}/refund-requests",
+        headers=superuser_token_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json() == []
+
+
+def test_the_history_is_newest_first(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid")
+    first = client.post(
+        f"{API}/orders/{order_id}/refund-requests",
+        headers=superuser_token_headers,
+        json={"reason": "First attempt."},
+    )
+    assert first.status_code == 200, first.text
+    rejected = client.post(
+        f"{API}/admin/refund-requests/{first.json()['id']}/reject",
+        headers=superuser_token_headers,
+        json={"reason": "Outside the window."},
+    )
+    assert rejected.status_code == 200, rejected.text
+    second = client.post(
+        f"{API}/orders/{order_id}/refund-requests",
+        headers=superuser_token_headers,
+        json={"reason": "Second attempt."},
+    )
+    assert second.status_code == 200, second.text
+
+    response = client.get(
+        f"{API}/orders/{order_id}/refund-requests",
+        headers=superuser_token_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    rows = response.json()
+    assert [row["id"] for row in rows] == [
+        second.json()["id"],
+        first.json()["id"],
+    ]
+    assert [row["status"] for row in rows] == ["requested", "rejected"]
+    assert rows[1]["decided_reason"] == "Outside the window."
+
+
+def test_reading_refund_requests_requires_authentication(
+    client: TestClient, shop: dict[str, Any]
+) -> None:
+    response = client.get(f"{API}/orders/{uuid.uuid4()}/refund-requests")
+    assert response.status_code == 401
