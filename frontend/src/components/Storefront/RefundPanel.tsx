@@ -117,6 +117,13 @@ export default function RefundPanel({ order }: RefundPanelProps) {
           <p className="text-sm text-muted-foreground">
             {formatPriceCents(latest.amount_cents)} for the full order.
           </p>
+          {latest.status === "requested" ? (
+            <p className="text-sm text-muted-foreground">
+              Requested {new Date(latest.created_at).toLocaleString()}. The shop
+              is reviewing it; you can withdraw it while it is still under
+              review.
+            </p>
+          ) : null}
           {latest.status === "rejected" && latest.decided_reason ? (
             <p className="text-sm text-destructive">
               Reason: {latest.decided_reason}
@@ -139,7 +146,7 @@ export default function RefundPanel({ order }: RefundPanelProps) {
             <Button
               type="button"
               variant="outline"
-              className="self-start"
+              className="self-end"
               disabled={withdraw.isPending}
               onClick={() => withdraw.mutate()}
             >

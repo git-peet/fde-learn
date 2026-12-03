@@ -8,7 +8,6 @@ import OrderStatusBadge from "@/components/Storefront/OrderStatusBadge"
 import OrderTimeline from "@/components/Storefront/OrderTimeline"
 import { formatPriceCents } from "@/components/Storefront/ProductCard"
 import RefundPanel from "@/components/Storefront/RefundPanel"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -34,11 +33,6 @@ function OrderDetail() {
   })
 
   const order = orderQuery.data
-  const refundEntries =
-    order?.timeline?.filter(
-      (entry) => entry.event_type === "refund_requested",
-    ) ?? []
-  const requestedAt = refundEntries[refundEntries.length - 1]?.created_at
 
   return (
     <div className="flex flex-col gap-6">
@@ -67,17 +61,6 @@ function OrderDetail() {
                 <CancelOrderButton orderId={order.id} />
               ) : null}
             </div>
-
-            {order.status === "refund_requested" ? (
-              <Alert>
-                <AlertTitle>Refund under review</AlertTitle>
-                <AlertDescription>
-                  {requestedAt
-                    ? `Requested ${new Date(requestedAt).toLocaleString()}. The shop is reviewing it; you can withdraw it while it is still under review.`
-                    : "The shop is reviewing your refund request. You can withdraw it while it is still under review."}
-                </AlertDescription>
-              </Alert>
-            ) : null}
 
             <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
               <div className="flex flex-col gap-6">

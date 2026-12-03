@@ -269,15 +269,21 @@ test("a refund_requested order is signposted as under review", async ({
   await page.goto("/orders?page=1")
   // Earlier cases also leave requests under review, so scope to this row.
   const row = page.getByRole("row").filter({ hasText: orderId.slice(0, 8) })
+  // The status label is the only signpost on the list; no duplicate subtext.
   await expect(row.getByText("Refund under review")).toBeVisible()
-  await expect(row.getByText("A refund request is under review.")).toBeVisible()
+  await expect(row.getByText("A refund request is under review.")).toHaveCount(
+    0,
+  )
 
   await page.goto(`/orders/${orderId}`)
-  const notice = page
-    .getByRole("alert")
-    .filter({ hasText: "Refund under review" })
-  await expect(notice).toBeVisible()
-  await expect(notice.getByText(/Requested /)).toBeVisible()
+  // The refund card carries the notice and the requested timestamp; the page
+  // must not repeat it in a separate banner.
+  const panel = page.getByRole("region", { name: "Refund" })
+  await expect(panel.getByText("Refund requested")).toBeVisible()
+  await expect(
+    panel.getByText(/Requested .*The shop is reviewing/),
+  ).toBeVisible()
+  await expect(page.getByRole("alert")).toHaveCount(0)
 })
 
 test("a customer can withdraw a request that is still under review", async ({
