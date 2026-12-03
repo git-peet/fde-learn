@@ -11,6 +11,11 @@ customer-confirmed refund request, and never approves or executes a refund.
 
 ## Purpose and approach
 
+> **Course alignment:** this plan follows the course's own sequence. `COURSE-ALIGNMENT.md` maps each of the
+> course's eight product briefs (harness, durable, swarm, improve, secure, context, runtime, copilot) onto the
+> shop, and records what carries, what does not, and why. Read it alongside this file; where the two disagree,
+> that document explains the deviation.
+
 Build an order-support assistant that answers product and order questions, proposes refunds for admin
 approval, and has an evaluation set, traces, guardrails, and a deployment. The MVP integration is **API-only
 with status polling**; event consumption is a later extension, not part of this plan. The assistant does not
