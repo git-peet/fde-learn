@@ -327,13 +327,13 @@ def run_self_check(baseline: dict) -> int:
     problems: list[str] = []
 
     overrides = {entry["title"]: "unexpected" for entry in accepted}
-    real_like = _synthetic_report(baseline, overrides)
+    real_like = _synthetic_report(probe, overrides)
     ok_cases.append(
         ("accepted set only -> pass", not evaluate_playwright(real_like, probe))
     )
 
     extra = dict(overrides)
-    extra["cart.spec.ts filler 1"] = "unexpected"
+    extra["cart.spec.ts filler 9"] = "unexpected"
     ok_cases.append(
         (
             "one extra failure -> fail",
