@@ -211,3 +211,38 @@ def test_hiding_an_unknown_review_is_404(
         json={"reason": "Ghost."},
     )
     assert response.status_code == 404, response.text
+
+
+def test_a_whitespace_only_hide_reason_is_rejected(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    reviewed: dict[str, Any],
+) -> None:
+    created = make_review(client, db, superuser_token_headers, reviewed["product"].id)
+    before = len(
+        [
+            row
+            for row in db.exec(select(AuditLog)).all()
+            if row.action == "review_hidden"
+        ]
+    )
+
+    response = client.patch(
+        f"{API}/admin/reviews/{created['id']}/hide",
+        headers=superuser_token_headers,
+        json={"reason": "   "},
+    )
+
+    assert response.status_code == 422, response.text
+    db.expire_all()
+    row = db.get(Review, uuid.UUID(created["id"]))
+    assert row is not None and row.hidden_at is None
+    after = len(
+        [
+            entry
+            for entry in db.exec(select(AuditLog)).all()
+            if entry.action == "review_hidden"
+        ]
+    )
+    assert after == before

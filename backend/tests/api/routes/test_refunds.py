@@ -522,3 +522,27 @@ def test_the_cap_allows_two_requests_and_refuses_the_third(
 
     assert third.status_code == 409, third.text
     assert "two refund requests" in third.json()["detail"].lower()
+
+
+def test_a_whitespace_only_rejection_reason_is_rejected(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    """The service stores the reason verbatim, so the schema must refuse blanks."""
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid")
+    request = request_refund(client, db, superuser_token_headers, order_id)
+
+    response = client.post(
+        f"{API}/admin/refund-requests/{request['id']}/reject",
+        headers=superuser_token_headers,
+        json={"reason": "   "},
+    )
+
+    assert response.status_code == 422, response.text
+    db.expire_all()
+    stored = db.get(RefundRequest, uuid.UUID(request["id"]))
+    assert stored is not None and stored.status == "requested"

@@ -371,3 +371,58 @@ def test_an_edit_keeps_a_hidden_review_hidden(
     assert edited.status_code == 200, edited.text
     assert edited.json()["hidden_at"] is not None
     assert aggregate(client, shop["product"].slug) == (None, 0)
+
+
+def test_a_whitespace_only_body_is_rejected_on_create(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    """min_length counts characters, so the schema must reject '   ' itself."""
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    set_status(db, placed["order_id"], "delivered")
+
+    response = review(client, superuser_token_headers, placed["item_id"], body="   ")
+
+    assert response.status_code == 422, response.text
+    db.expire_all()
+    assert db.exec(select(Review)).all() == []
+
+
+def test_a_whitespace_only_edit_is_rejected_and_leaves_the_body_alone(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    set_status(db, placed["order_id"], "delivered")
+    created = review(client, superuser_token_headers, placed["item_id"], body="Solid.")
+    assert created.status_code == 201
+
+    response = client.patch(
+        f"{REVIEWS_URL}/{created.json()['id']}",
+        headers=superuser_token_headers,
+        json={"body": "   "},
+    )
+
+    assert response.status_code == 422, response.text
+    db.expire_all()
+    stored = db.get(Review, uuid.UUID(created.json()["id"]))
+    assert stored is not None and stored.body == "Solid."
+
+
+def test_the_callers_review_list_is_paginated(
+    client: TestClient, superuser_token_headers: dict[str, str]
+) -> None:
+    assert (
+        client.get(
+            f"{REVIEWS_URL}/mine?limit=101", headers=superuser_token_headers
+        ).status_code
+        == 422
+    )
+    ok = client.get(
+        f"{REVIEWS_URL}/mine?skip=0&limit=1", headers=superuser_token_headers
+    )
+    assert ok.status_code == 200, ok.text

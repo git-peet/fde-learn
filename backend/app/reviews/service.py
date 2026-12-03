@@ -129,11 +129,15 @@ def edit_review(
     return review
 
 
-def list_my_reviews(session: Session, *, user_id: uuid.UUID) -> list[ReviewPublic]:
+def list_my_reviews(
+    session: Session, *, user_id: uuid.UUID, skip: int = 0, limit: int = 20
+) -> list[ReviewPublic]:
     rows = session.exec(
         select(Review)
         .where(col(Review.user_id) == user_id)
         .order_by(col(Review.created_at).desc(), col(Review.id).desc())
+        .offset(skip)
+        .limit(limit)
     ).all()
     return [review_payload(session, review) for review in rows]
 

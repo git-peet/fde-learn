@@ -1,9 +1,9 @@
 """Customer reviews: purchase-verified create, edit, and the caller's own list."""
 
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from app.api.deps import CurrentUser, SessionDep
 from app.orders.state import CheckoutConflict
@@ -60,6 +60,14 @@ def edit_review(
 
 
 @router.get("/mine", response_model=list[ReviewPublic])
-def read_my_reviews(*, session: SessionDep, current_user: CurrentUser) -> Any:
+def read_my_reviews(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    skip: Annotated[int, Query(ge=0, description="Rows to skip")] = 0,
+    limit: Annotated[int, Query(ge=1, le=100, description="Rows to return")] = 20,
+) -> Any:
     """The caller's reviews, newest first, each carrying its order item."""
-    return service.list_my_reviews(session, user_id=current_user.id)
+    return service.list_my_reviews(
+        session, user_id=current_user.id, skip=skip, limit=limit
+    )

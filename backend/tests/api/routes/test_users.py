@@ -11,6 +11,8 @@ from app.models import User, UserCreate
 from tests.utils.user import create_random_user
 from tests.utils.utils import random_email, random_lower_string
 
+API = settings.API_V1_STR
+
 
 def test_get_users_superuser_me(
     client: TestClient, superuser_token_headers: dict[str, str]
@@ -519,3 +521,51 @@ def test_delete_user_without_privileges(
     )
     assert r.status_code == 403
     assert r.json()["detail"] == "The user doesn't have enough privileges"
+
+
+def test_a_user_cannot_escalate_through_the_profile_update(
+    client: TestClient,
+    db: Session,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    """UserUpdateMe has no is_superuser/is_active, so extra keys cannot stick."""
+    me = client.get(f"{API}/users/me", headers=normal_user_token_headers)
+    assert me.status_code == 200
+
+    response = client.patch(
+        f"{API}/users/me",
+        headers=normal_user_token_headers,
+        json={"full_name": "Still Normal", "is_superuser": True},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["is_superuser"] is False
+    after = client.get(f"{API}/users/me", headers=normal_user_token_headers)
+    assert after.json()["is_superuser"] is False
+
+
+def test_a_deactivated_user_cannot_keep_using_their_token(
+    client: TestClient,
+    db: Session,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    """The superuser check reads the user row, not a stale token claim."""
+    me = client.get(f"{API}/users/me", headers=normal_user_token_headers)
+    assert me.status_code == 200
+    user_id = me.json()["id"]
+    user = db.get(User, uuid.UUID(user_id))
+    assert user is not None
+    user.is_active = False
+    db.add(user)
+    db.commit()
+
+    try:
+        response = client.get(f"{API}/users/me", headers=normal_user_token_headers)
+        assert response.status_code == 400, response.text
+        assert "inactive" in response.json()["detail"].lower()
+    finally:
+        user = db.get(User, uuid.UUID(user_id))
+        assert user is not None
+        user.is_active = True
+        db.add(user)
+        db.commit()

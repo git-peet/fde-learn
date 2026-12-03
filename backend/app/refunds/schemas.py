@@ -3,6 +3,7 @@
 import uuid
 from datetime import datetime
 
+from pydantic import field_validator
 from sqlmodel import Field, SQLModel
 
 
@@ -16,6 +17,14 @@ class RefundDecision(SQLModel):
     """An admin rejection reason: required, bounded, stored and audited."""
 
     reason: str = Field(min_length=1, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def _strip_reason(cls, value: str) -> str:
+        stripped = value.strip()
+        if stripped == "":
+            raise ValueError("must not be blank")
+        return stripped
 
 
 class RefundRequestPublic(SQLModel):
