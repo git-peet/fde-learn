@@ -3,7 +3,6 @@ import { waitForEmailHtml } from "./utils/mailpit"
 import { randomEmail, randomPassword } from "./utils/random"
 import { logInUser, signUpNewUser } from "./utils/user"
 
-
 test.use({ storageState: { cookies: [], origins: [] } })
 
 const resetPath = "/reset-password?token="

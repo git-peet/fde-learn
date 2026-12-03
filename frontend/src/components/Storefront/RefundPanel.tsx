@@ -110,20 +110,27 @@ export default function RefundPanel({ order }: RefundPanelProps) {
       <h2 className="text-lg font-semibold">Refund</h2>
 
       {latest ? (
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium">
-            {REQUEST_LABELS[latest.status] ?? latest.status}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {formatPriceCents(latest.amount_cents)} for the full order.
-          </p>
-          {latest.status === "requested" ? (
-            <p className="text-sm text-muted-foreground">
-              Requested {new Date(latest.created_at).toLocaleString()}. The shop
-              is reviewing it; you can withdraw it while it is still under
-              review.
-            </p>
-          ) : null}
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium">
+                {REQUEST_LABELS[latest.status] ?? latest.status}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {formatPriceCents(latest.amount_cents)} for the full order.
+              </p>
+            </div>
+            {latest.status === "requested" ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={withdraw.isPending}
+                onClick={() => withdraw.mutate()}
+              >
+                Withdraw request
+              </Button>
+            ) : null}
+          </div>
           {latest.status === "rejected" && latest.decided_reason ? (
             <p className="text-sm text-destructive">
               Reason: {latest.decided_reason}
@@ -141,17 +148,6 @@ export default function RefundPanel({ order }: RefundPanelProps) {
               You withdrew this request, so the order is back to its previous
               state.
             </p>
-          ) : null}
-          {latest.status === "requested" ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="self-end"
-              disabled={withdraw.isPending}
-              onClick={() => withdraw.mutate()}
-            >
-              Withdraw request
-            </Button>
           ) : null}
           {latest.status === "approving" && latest.last_error ? (
             <p className="text-sm text-muted-foreground">

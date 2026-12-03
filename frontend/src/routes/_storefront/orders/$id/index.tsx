@@ -8,6 +8,7 @@ import OrderStatusBadge from "@/components/Storefront/OrderStatusBadge"
 import OrderTimeline from "@/components/Storefront/OrderTimeline"
 import { formatPriceCents } from "@/components/Storefront/ProductCard"
 import RefundPanel from "@/components/Storefront/RefundPanel"
+import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -33,6 +34,11 @@ function OrderDetail() {
   })
 
   const order = orderQuery.data
+  const refundEntries =
+    order?.timeline?.filter(
+      (entry) => entry.event_type === "refund_requested",
+    ) ?? []
+  const requestedAt = refundEntries[refundEntries.length - 1]?.created_at
 
   return (
     <div className="flex flex-col gap-6">
@@ -53,7 +59,9 @@ function OrderDetail() {
         {order ? (
           <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center gap-3">
-              <OrderStatusBadge status={order.status} />
+              {order.status === "refund_requested" ? null : (
+                <OrderStatusBadge status={order.status} />
+              )}
               <span className="text-sm text-muted-foreground">
                 Placed {new Date(order.created_at).toLocaleString()}
               </span>
@@ -88,6 +96,24 @@ function OrderDetail() {
                     </TableBody>
                   </Table>
                 </div>
+
+                {order.status === "refund_requested" ? (
+                  <section
+                    aria-label="Refund notice"
+                    className="flex flex-col gap-2 rounded-lg border p-4"
+                  >
+                    <Badge variant="secondary" className="self-start">
+                      Refund under review
+                    </Badge>
+                    <p className="text-sm text-muted-foreground">
+                      {requestedAt
+                        ? `Requested ${new Date(requestedAt).toLocaleString()}. `
+                        : ""}
+                      The shop is reviewing it; you can withdraw it while it is
+                      still under review.
+                    </p>
+                  </section>
+                ) : null}
 
                 <section
                   aria-label="Order timeline"

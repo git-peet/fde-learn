@@ -166,7 +166,7 @@ test("requesting a refund shows the pending state", async ({
     .fill("The beans arrived stale.")
   await page.getByRole("button", { name: "Request refund" }).click()
 
-  const panel = page.getByRole("region", { name: "Refund" })
+  const panel = page.getByRole("region", { name: "Refund", exact: true })
   await expect(panel.getByText("Refund requested")).toBeVisible()
   await expect(
     page.getByRole("button", { name: "Request refund" }),
@@ -204,7 +204,7 @@ test("a rejected refund shows its reason", async ({
 
   await page.goto(`/orders/${orderId}`)
 
-  const panel = page.getByRole("region", { name: "Refund" })
+  const panel = page.getByRole("region", { name: "Refund", exact: true })
   await expect(panel.getByText("Refund rejected")).toBeVisible()
   await expect(
     panel.getByText("Reason: Outside the refund window."),
@@ -266,13 +266,18 @@ test("a refund_requested order is signposted as under review", async ({
   )
 
   await page.goto(`/orders/${orderId}`)
-  // The refund card carries the notice and the requested timestamp; the page
-  // must not repeat it in a separate banner.
-  const panel = page.getByRole("region", { name: "Refund" })
-  await expect(panel.getByText("Refund requested")).toBeVisible()
+  // The notice owns its own card, before History, and carries the badge.
+  const notice = page.getByRole("region", { name: "Refund notice", exact: true })
+  await expect(notice.getByText("Refund under review")).toBeVisible()
   await expect(
-    panel.getByText(/Requested .*The shop is reviewing/),
+    notice.getByText(/Requested .*The shop is reviewing/),
   ).toBeVisible()
+
+  // The refund card keeps only the state, the amount and its action.
+  const panel = page.getByRole("region", { name: "Refund", exact: true })
+  await expect(panel.getByText("Refund requested")).toBeVisible()
+  await expect(panel.getByText(/for the full order\./)).toBeVisible()
+  await expect(panel.getByText(/The shop is reviewing it/)).toHaveCount(0)
   await expect(page.getByRole("alert")).toHaveCount(0)
 })
 
@@ -293,7 +298,7 @@ test("a customer can withdraw a request that is still under review", async ({
   await page.getByRole("button", { name: "Withdraw request" }).click()
 
   await expect(page.getByText("Refund request withdrawn")).toBeVisible()
-  const panel = page.getByRole("region", { name: "Refund" })
+  const panel = page.getByRole("region", { name: "Refund", exact: true })
   await expect(panel.getByText("Withdrawn")).toBeVisible()
   await expect(
     page.getByRole("button", { name: "Request refund" }),
@@ -327,7 +332,7 @@ test("a rejected request offers another attempt until the cap", async ({
   )
 
   await page.goto(`/orders/${orderId}`)
-  const panel = page.getByRole("region", { name: "Refund" })
+  const panel = page.getByRole("region", { name: "Refund", exact: true })
   await expect(panel.getByText("Refund rejected")).toBeVisible()
   await expect(
     panel.getByText("Reason: Outside the refund window."),
