@@ -127,6 +127,42 @@ export type AddressesPublic = {
 };
 
 /**
+ * AuditLogPublic
+ */
+export type AuditLogPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Actor User Id
+     */
+    actor_user_id?: string | null;
+    /**
+     * Action
+     */
+    action: string;
+    /**
+     * Entity
+     */
+    entity: string;
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * Data
+     */
+    data?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -542,6 +578,108 @@ export type NewPassword = {
 };
 
 /**
+ * OrderAdminPublic
+ *
+ * An order as an administrator sees it: the customer is part of the view.
+ */
+export type OrderAdminPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Subtotal Cents
+     */
+    subtotal_cents: number;
+    /**
+     * Discount Cents
+     */
+    discount_cents: number;
+    /**
+     * Shipping Cents
+     */
+    shipping_cents: number;
+    /**
+     * Total Cents
+     */
+    total_cents: number;
+    /**
+     * Coupon Code
+     */
+    coupon_code?: string | null;
+    shipping_address: ShippingAddressPublic;
+    /**
+     * Items
+     */
+    items: Array<OrderItemPublic>;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * User Email
+     */
+    user_email: string;
+};
+
+/**
+ * OrderDetailPublic
+ *
+ * The single-order view: the order plus what has happened to it so far.
+ */
+export type OrderDetailPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Subtotal Cents
+     */
+    subtotal_cents: number;
+    /**
+     * Discount Cents
+     */
+    discount_cents: number;
+    /**
+     * Shipping Cents
+     */
+    shipping_cents: number;
+    /**
+     * Total Cents
+     */
+    total_cents: number;
+    /**
+     * Coupon Code
+     */
+    coupon_code?: string | null;
+    shipping_address: ShippingAddressPublic;
+    /**
+     * Items
+     */
+    items: Array<OrderItemPublic>;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Timeline
+     */
+    timeline?: Array<OrderTimelineEntryPublic>;
+};
+
+/**
  * OrderItemPublic
  */
 export type OrderItemPublic = {
@@ -604,6 +742,58 @@ export type OrderPublic = {
      * Items
      */
     items: Array<OrderItemPublic>;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * OrderTimelineEntryPublic
+ *
+ * One published step in an order's life, derived from its outbox rows.
+ */
+export type OrderTimelineEntryPublic = {
+    /**
+     * Event Type
+     */
+    event_type: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * OutboxEventPublic
+ */
+export type OutboxEventPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Sequence
+     */
+    sequence?: number | null;
+    /**
+     * Event Type
+     */
+    event_type: string;
+    /**
+     * Entity
+     */
+    entity: string;
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * Payload
+     */
+    payload?: {
+        [key: string]: unknown;
+    } | null;
     /**
      * Created At
      */
@@ -883,6 +1073,76 @@ export type ProductsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * RefundDecision
+ *
+ * An admin rejection reason: required, bounded, stored and audited.
+ */
+export type RefundDecision = {
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
+ * RefundRequestCreate
+ *
+ * The customer's optional note; the amount is always the full payment.
+ */
+export type RefundRequestCreate = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+};
+
+/**
+ * RefundRequestPublic
+ */
+export type RefundRequestPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Order Id
+     */
+    order_id: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Previous Order Status
+     */
+    previous_order_status: string;
+    /**
+     * Amount Cents
+     */
+    amount_cents: number;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Decided Reason
+     */
+    decided_reason?: string | null;
+    /**
+     * Last Error
+     */
+    last_error?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
 };
 
 /**
@@ -2099,6 +2359,344 @@ export type adminCatalogAdjustProductStockResponses = {
 
 export type adminCatalogAdjustProductStockResponse = adminCatalogAdjustProductStockResponses[keyof adminCatalogAdjustProductStockResponses];
 
+export type adminOrdersListOrdersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: string | null;
+        /**
+         * Skip
+         *
+         * Rows to skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         *
+         * Rows to return
+         */
+        limit?: number;
+    };
+    url: '/api/v1/admin/orders';
+};
+
+export type adminOrdersListOrdersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminOrdersListOrdersError = adminOrdersListOrdersErrors[keyof adminOrdersListOrdersErrors];
+
+export type adminOrdersListOrdersResponses = {
+    /**
+     * Response Admin-Orders-List Orders
+     *
+     * Successful Response
+     */
+    200: Array<OrderAdminPublic>;
+};
+
+export type adminOrdersListOrdersResponse = adminOrdersListOrdersResponses[keyof adminOrdersListOrdersResponses];
+
+export type adminOrdersShipData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/orders/{order_id}/ship';
+};
+
+export type adminOrdersShipErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminOrdersShipError = adminOrdersShipErrors[keyof adminOrdersShipErrors];
+
+export type adminOrdersShipResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrderAdminPublic;
+};
+
+export type adminOrdersShipResponse = adminOrdersShipResponses[keyof adminOrdersShipResponses];
+
+export type adminOrdersDeliverData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/orders/{order_id}/deliver';
+};
+
+export type adminOrdersDeliverErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminOrdersDeliverError = adminOrdersDeliverErrors[keyof adminOrdersDeliverErrors];
+
+export type adminOrdersDeliverResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrderAdminPublic;
+};
+
+export type adminOrdersDeliverResponse = adminOrdersDeliverResponses[keyof adminOrdersDeliverResponses];
+
+export type adminOrdersCancelData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/orders/{order_id}/cancel';
+};
+
+export type adminOrdersCancelErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminOrdersCancelError = adminOrdersCancelErrors[keyof adminOrdersCancelErrors];
+
+export type adminOrdersCancelResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrderAdminPublic;
+};
+
+export type adminOrdersCancelResponse = adminOrdersCancelResponses[keyof adminOrdersCancelResponses];
+
+export type adminRefundsListRefundRequestsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: string | null;
+        /**
+         * Skip
+         *
+         * Rows to skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         *
+         * Rows to return
+         */
+        limit?: number;
+    };
+    url: '/api/v1/admin/refund-requests';
+};
+
+export type adminRefundsListRefundRequestsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminRefundsListRefundRequestsError = adminRefundsListRefundRequestsErrors[keyof adminRefundsListRefundRequestsErrors];
+
+export type adminRefundsListRefundRequestsResponses = {
+    /**
+     * Response Admin-Refunds-List Refund Requests
+     *
+     * Successful Response
+     */
+    200: Array<RefundRequestPublic>;
+};
+
+export type adminRefundsListRefundRequestsResponse = adminRefundsListRefundRequestsResponses[keyof adminRefundsListRefundRequestsResponses];
+
+export type adminRefundsApproveData = {
+    body?: never;
+    path: {
+        /**
+         * Request Id
+         */
+        request_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/refund-requests/{request_id}/approve';
+};
+
+export type adminRefundsApproveErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminRefundsApproveError = adminRefundsApproveErrors[keyof adminRefundsApproveErrors];
+
+export type adminRefundsApproveResponses = {
+    /**
+     * Successful Response
+     */
+    200: RefundRequestPublic;
+};
+
+export type adminRefundsApproveResponse = adminRefundsApproveResponses[keyof adminRefundsApproveResponses];
+
+export type adminRefundsRejectData = {
+    body: RefundDecision;
+    path: {
+        /**
+         * Request Id
+         */
+        request_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/refund-requests/{request_id}/reject';
+};
+
+export type adminRefundsRejectErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminRefundsRejectError = adminRefundsRejectErrors[keyof adminRefundsRejectErrors];
+
+export type adminRefundsRejectResponses = {
+    /**
+     * Successful Response
+     */
+    200: RefundRequestPublic;
+};
+
+export type adminRefundsRejectResponse = adminRefundsRejectResponses[keyof adminRefundsRejectResponses];
+
+export type adminEventsListAuditData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Entity
+         */
+        entity?: string | null;
+        /**
+         * Entity Id
+         */
+        entity_id?: string | null;
+        /**
+         * Action
+         */
+        action?: string | null;
+        /**
+         * Skip
+         *
+         * Rows to skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         *
+         * Rows to return
+         */
+        limit?: number;
+    };
+    url: '/api/v1/admin/audit';
+};
+
+export type adminEventsListAuditErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminEventsListAuditError = adminEventsListAuditErrors[keyof adminEventsListAuditErrors];
+
+export type adminEventsListAuditResponses = {
+    /**
+     * Response Admin-Events-List Audit
+     *
+     * Successful Response
+     */
+    200: Array<AuditLogPublic>;
+};
+
+export type adminEventsListAuditResponse = adminEventsListAuditResponses[keyof adminEventsListAuditResponses];
+
+export type adminEventsListEventsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Event Type
+         */
+        event_type?: string | null;
+        /**
+         * Entity Id
+         */
+        entity_id?: string | null;
+        /**
+         * Skip
+         *
+         * Rows to skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         *
+         * Rows to return
+         */
+        limit?: number;
+    };
+    url: '/api/v1/admin/events';
+};
+
+export type adminEventsListEventsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminEventsListEventsError = adminEventsListEventsErrors[keyof adminEventsListEventsErrors];
+
+export type adminEventsListEventsResponses = {
+    /**
+     * Response Admin-Events-List Events
+     *
+     * Successful Response
+     */
+    200: Array<OutboxEventPublic>;
+};
+
+export type adminEventsListEventsResponse = adminEventsListEventsResponses[keyof adminEventsListEventsResponses];
+
 export type addressesReadAddressesData = {
     body?: never;
     path?: never;
@@ -2373,6 +2971,46 @@ export type checkoutCheckoutResponses = {
 
 export type checkoutCheckoutResponse = checkoutCheckoutResponses[keyof checkoutCheckoutResponses];
 
+export type ordersReadOrdersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         *
+         * Rows to skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         *
+         * Rows to return
+         */
+        limit?: number;
+    };
+    url: '/api/v1/orders';
+};
+
+export type ordersReadOrdersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type ordersReadOrdersError = ordersReadOrdersErrors[keyof ordersReadOrdersErrors];
+
+export type ordersReadOrdersResponses = {
+    /**
+     * Response Orders-Read Orders
+     *
+     * Successful Response
+     */
+    200: Array<OrderPublic>;
+};
+
+export type ordersReadOrdersResponse = ordersReadOrdersResponses[keyof ordersReadOrdersResponses];
+
 export type ordersReadOrderData = {
     body?: never;
     path: {
@@ -2398,10 +3036,70 @@ export type ordersReadOrderResponses = {
     /**
      * Successful Response
      */
-    200: OrderPublic;
+    200: OrderDetailPublic;
 };
 
 export type ordersReadOrderResponse = ordersReadOrderResponses[keyof ordersReadOrderResponses];
+
+export type ordersRequestRefundData = {
+    body: RefundRequestCreate;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/{order_id}/refund-requests';
+};
+
+export type ordersRequestRefundErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type ordersRequestRefundError = ordersRequestRefundErrors[keyof ordersRequestRefundErrors];
+
+export type ordersRequestRefundResponses = {
+    /**
+     * Successful Response
+     */
+    200: RefundRequestPublic;
+};
+
+export type ordersRequestRefundResponse = ordersRequestRefundResponses[keyof ordersRequestRefundResponses];
+
+export type ordersCancelMyOrderData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/{order_id}/cancel';
+};
+
+export type ordersCancelMyOrderErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type ordersCancelMyOrderError = ordersCancelMyOrderErrors[keyof ordersCancelMyOrderErrors];
+
+export type ordersCancelMyOrderResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrderDetailPublic;
+};
+
+export type ordersCancelMyOrderResponse = ordersCancelMyOrderResponses[keyof ordersCancelMyOrderResponses];
 
 export type webhooksPaymentsWebhookData = {
     body?: never;

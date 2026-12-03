@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { addressesCreateAddressData, addressesCreateAddressErrors, addressesCreateAddressResponses, addressesDeleteAddressData, addressesDeleteAddressErrors, addressesDeleteAddressResponses, addressesReadAddressesData, addressesReadAddressesResponses, addressesUpdateAddressData, addressesUpdateAddressErrors, addressesUpdateAddressResponses, adminCatalogAdjustProductStockData, adminCatalogAdjustProductStockErrors, adminCatalogAdjustProductStockResponses, adminCatalogCreateCategoryData, adminCatalogCreateCategoryErrors, adminCatalogCreateCategoryResponses, adminCatalogCreateProductData, adminCatalogCreateProductErrors, adminCatalogCreateProductResponses, adminCatalogDeleteCategoryData, adminCatalogDeleteCategoryErrors, adminCatalogDeleteCategoryResponses, adminCatalogDeleteProductData, adminCatalogDeleteProductErrors, adminCatalogDeleteProductResponses, adminCatalogReadProductsAdminData, adminCatalogReadProductsAdminErrors, adminCatalogReadProductsAdminResponses, adminCatalogUpdateCategoryData, adminCatalogUpdateCategoryErrors, adminCatalogUpdateCategoryResponses, adminCatalogUpdateProductData, adminCatalogUpdateProductErrors, adminCatalogUpdateProductResponses, cartAddCartItemData, cartAddCartItemErrors, cartAddCartItemResponses, cartApplyCouponData, cartApplyCouponErrors, cartApplyCouponResponses, cartDeleteCartItemData, cartDeleteCartItemErrors, cartDeleteCartItemResponses, cartReadCartData, cartReadCartResponses, cartRemoveCouponData, cartRemoveCouponResponses, cartUpdateCartItemData, cartUpdateCartItemErrors, cartUpdateCartItemResponses, catalogReadCategoriesData, catalogReadCategoriesResponses, catalogReadProductData, catalogReadProductErrors, catalogReadProductResponses, catalogReadProductsData, catalogReadProductsErrors, catalogReadProductsResponses, checkoutCheckoutData, checkoutCheckoutErrors, checkoutCheckoutResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, ordersReadOrderData, ordersReadOrderErrors, ordersReadOrderResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, webhooksPaymentsWebhookData, webhooksPaymentsWebhookErrors, webhooksPaymentsWebhookResponses } from './types.gen';
+import type { addressesCreateAddressData, addressesCreateAddressErrors, addressesCreateAddressResponses, addressesDeleteAddressData, addressesDeleteAddressErrors, addressesDeleteAddressResponses, addressesReadAddressesData, addressesReadAddressesResponses, addressesUpdateAddressData, addressesUpdateAddressErrors, addressesUpdateAddressResponses, adminCatalogAdjustProductStockData, adminCatalogAdjustProductStockErrors, adminCatalogAdjustProductStockResponses, adminCatalogCreateCategoryData, adminCatalogCreateCategoryErrors, adminCatalogCreateCategoryResponses, adminCatalogCreateProductData, adminCatalogCreateProductErrors, adminCatalogCreateProductResponses, adminCatalogDeleteCategoryData, adminCatalogDeleteCategoryErrors, adminCatalogDeleteCategoryResponses, adminCatalogDeleteProductData, adminCatalogDeleteProductErrors, adminCatalogDeleteProductResponses, adminCatalogReadProductsAdminData, adminCatalogReadProductsAdminErrors, adminCatalogReadProductsAdminResponses, adminCatalogUpdateCategoryData, adminCatalogUpdateCategoryErrors, adminCatalogUpdateCategoryResponses, adminCatalogUpdateProductData, adminCatalogUpdateProductErrors, adminCatalogUpdateProductResponses, adminEventsListAuditData, adminEventsListAuditErrors, adminEventsListAuditResponses, adminEventsListEventsData, adminEventsListEventsErrors, adminEventsListEventsResponses, adminOrdersCancelData, adminOrdersCancelErrors, adminOrdersCancelResponses, adminOrdersDeliverData, adminOrdersDeliverErrors, adminOrdersDeliverResponses, adminOrdersListOrdersData, adminOrdersListOrdersErrors, adminOrdersListOrdersResponses, adminOrdersShipData, adminOrdersShipErrors, adminOrdersShipResponses, adminRefundsApproveData, adminRefundsApproveErrors, adminRefundsApproveResponses, adminRefundsListRefundRequestsData, adminRefundsListRefundRequestsErrors, adminRefundsListRefundRequestsResponses, adminRefundsRejectData, adminRefundsRejectErrors, adminRefundsRejectResponses, cartAddCartItemData, cartAddCartItemErrors, cartAddCartItemResponses, cartApplyCouponData, cartApplyCouponErrors, cartApplyCouponResponses, cartDeleteCartItemData, cartDeleteCartItemErrors, cartDeleteCartItemResponses, cartReadCartData, cartReadCartResponses, cartRemoveCouponData, cartRemoveCouponResponses, cartUpdateCartItemData, cartUpdateCartItemErrors, cartUpdateCartItemResponses, catalogReadCategoriesData, catalogReadCategoriesResponses, catalogReadProductData, catalogReadProductErrors, catalogReadProductResponses, catalogReadProductsData, catalogReadProductsErrors, catalogReadProductsResponses, checkoutCheckoutData, checkoutCheckoutErrors, checkoutCheckoutResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, ordersCancelMyOrderData, ordersCancelMyOrderErrors, ordersCancelMyOrderResponses, ordersReadOrderData, ordersReadOrderErrors, ordersReadOrderResponses, ordersReadOrdersData, ordersReadOrdersErrors, ordersReadOrdersResponses, ordersRequestRefundData, ordersRequestRefundErrors, ordersRequestRefundResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, webhooksPaymentsWebhookData, webhooksPaymentsWebhookErrors, webhooksPaymentsWebhookResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -544,6 +544,145 @@ export class AdminCatalogService {
     }
 }
 
+export class AdminOrdersService {
+    /**
+     * List Orders
+     *
+     * Every order, newest first, optionally filtered by status.
+     */
+    public static ordersListOrders<ThrowOnError extends boolean = true>(options?: Options<adminOrdersListOrdersData, ThrowOnError>) {
+        return (options?.client ?? client).get<adminOrdersListOrdersResponses, adminOrdersListOrdersErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/orders',
+            ...options
+        });
+    }
+    
+    /**
+     * Ship
+     *
+     * Move a paid order to shipped.
+     */
+    public static ordersShip<ThrowOnError extends boolean = true>(options: Options<adminOrdersShipData, ThrowOnError>) {
+        return (options.client ?? client).post<adminOrdersShipResponses, adminOrdersShipErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/orders/{order_id}/ship',
+            ...options
+        });
+    }
+    
+    /**
+     * Deliver
+     *
+     * Move a shipped order to delivered.
+     */
+    public static ordersDeliver<ThrowOnError extends boolean = true>(options: Options<adminOrdersDeliverData, ThrowOnError>) {
+        return (options.client ?? client).post<adminOrdersDeliverResponses, adminOrdersDeliverErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/orders/{order_id}/deliver',
+            ...options
+        });
+    }
+    
+    /**
+     * Cancel
+     *
+     * Cancel a paid order, restocking and releasing its coupon.
+     *
+     * Refunds are P4.5: until then the audit row records the payment status so an
+     * unreconciled payment is visible.
+     */
+    public static ordersCancel<ThrowOnError extends boolean = true>(options: Options<adminOrdersCancelData, ThrowOnError>) {
+        return (options.client ?? client).post<adminOrdersCancelResponses, adminOrdersCancelErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/orders/{order_id}/cancel',
+            ...options
+        });
+    }
+}
+
+export class AdminRefundsService {
+    /**
+     * List Refund Requests
+     *
+     * Every refund request, newest first, optionally filtered by status.
+     */
+    public static refundsListRefundRequests<ThrowOnError extends boolean = true>(options?: Options<adminRefundsListRefundRequestsData, ThrowOnError>) {
+        return (options?.client ?? client).get<adminRefundsListRefundRequestsResponses, adminRefundsListRefundRequestsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/refund-requests',
+            ...options
+        });
+    }
+    
+    /**
+     * Approve
+     *
+     * Refund the payment, retryably, keyed on the request id.
+     */
+    public static refundsApprove<ThrowOnError extends boolean = true>(options: Options<adminRefundsApproveData, ThrowOnError>) {
+        return (options.client ?? client).post<adminRefundsApproveResponses, adminRefundsApproveErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/refund-requests/{request_id}/approve',
+            ...options
+        });
+    }
+    
+    /**
+     * Reject
+     *
+     * Reject the request and restore the order's stored previous status.
+     */
+    public static refundsReject<ThrowOnError extends boolean = true>(options: Options<adminRefundsRejectData, ThrowOnError>) {
+        return (options.client ?? client).post<adminRefundsRejectResponses, adminRefundsRejectErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/refund-requests/{request_id}/reject',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class AdminEventsService {
+    /**
+     * List Audit
+     *
+     * Recorded actions, newest first.
+     */
+    public static eventsListAudit<ThrowOnError extends boolean = true>(options?: Options<adminEventsListAuditData, ThrowOnError>) {
+        return (options?.client ?? client).get<adminEventsListAuditResponses, adminEventsListAuditErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/audit',
+            ...options
+        });
+    }
+    
+    /**
+     * List Events
+     *
+     * Published events, newest first. The sequence is an ordering aid only.
+     */
+    public static eventsListEvents<ThrowOnError extends boolean = true>(options?: Options<adminEventsListEventsData, ThrowOnError>) {
+        return (options?.client ?? client).get<adminEventsListEventsResponses, adminEventsListEventsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/events',
+            ...options
+        });
+    }
+}
+
 export class AddressesService {
     /**
      * Read Addresses
@@ -730,15 +869,66 @@ export class CheckoutService {
 
 export class OrdersService {
     /**
+     * Read Orders
+     *
+     * Return the caller's orders, newest first.
+     */
+    public static readOrders<ThrowOnError extends boolean = true>(options?: Options<ordersReadOrdersData, ThrowOnError>) {
+        return (options?.client ?? client).get<ordersReadOrdersResponses, ordersReadOrdersErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orders',
+            ...options
+        });
+    }
+    
+    /**
      * Read Order
      *
-     * Return one of the caller's orders.
+     * Return one of the caller's orders with its timeline.
      */
     public static readOrder<ThrowOnError extends boolean = true>(options: Options<ordersReadOrderData, ThrowOnError>) {
         return (options.client ?? client).get<ordersReadOrderResponses, ordersReadOrderErrors, ThrowOnError>({
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/orders/{order_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Request Refund
+     *
+     * Ask for a full refund of one of the caller's paid, shipped or delivered orders.
+     */
+    public static requestRefund<ThrowOnError extends boolean = true>(options: Options<ordersRequestRefundData, ThrowOnError>) {
+        return (options.client ?? client).post<ordersRequestRefundResponses, ordersRequestRefundErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orders/{order_id}/refund-requests',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Cancel My Order
+     *
+     * Cancel one of the caller's pending orders.
+     *
+     * The state machine decides whether the change is legal: a paid or shipped
+     * order answers 409 (cancelling a paid order is a refund decision), and a
+     * repeated cancel answers 409 too. Stock and coupon use come back through the
+     * same helper checkout and the expiry worker use.
+     */
+    public static cancelMyOrder<ThrowOnError extends boolean = true>(options: Options<ordersCancelMyOrderData, ThrowOnError>) {
+        return (options.client ?? client).post<ordersCancelMyOrderResponses, ordersCancelMyOrderErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orders/{order_id}/cancel',
             ...options
         });
     }

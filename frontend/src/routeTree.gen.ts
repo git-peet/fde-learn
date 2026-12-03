@@ -25,7 +25,10 @@ import { Route as StorefrontCheckoutRouteImport } from './routes/_storefront/che
 import { Route as StorefrontOrdersRouteImport } from './routes/_storefront/orders'
 import { Route as StorefrontProductsRouteImport } from './routes/_storefront/products'
 import { Route as LayoutAdminIndexRouteImport } from './routes/_layout/admin/index'
+import { Route as LayoutAdminEventsRouteImport } from './routes/_layout/admin/events'
+import { Route as LayoutAdminOrdersRouteImport } from './routes/_layout/admin/orders'
 import { Route as LayoutAdminProductsRouteImport } from './routes/_layout/admin/products'
+import { Route as LayoutAdminRefundsRouteImport } from './routes/_layout/admin/refunds'
 import { Route as StorefrontOrdersIdRouteImport } from './routes/_storefront/orders/$id'
 import { Route as StorefrontProductsIndexRouteImport } from './routes/_storefront/products/index'
 import { Route as StorefrontProductsSlugRouteImport } from './routes/_storefront/products/$slug'
@@ -109,9 +112,24 @@ const LayoutAdminIndexRoute = LayoutAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LayoutAdminRoute,
 } as any)
+const LayoutAdminEventsRoute = LayoutAdminEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => LayoutAdminRoute,
+} as any)
+const LayoutAdminOrdersRoute = LayoutAdminOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => LayoutAdminRoute,
+} as any)
 const LayoutAdminProductsRoute = LayoutAdminProductsRouteImport.update({
   id: '/products',
   path: '/products',
+  getParentRoute: () => LayoutAdminRoute,
+} as any)
+const LayoutAdminRefundsRoute = LayoutAdminRefundsRouteImport.update({
+  id: '/refunds',
+  path: '/refunds',
   getParentRoute: () => LayoutAdminRoute,
 } as any)
 const StorefrontOrdersIdRoute = StorefrontOrdersIdRouteImport.update({
@@ -150,7 +168,10 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof StorefrontCheckoutRoute
   '/orders': typeof StorefrontOrdersRouteWithChildren
   '/products': typeof StorefrontProductsRouteWithChildren
+  '/admin/events': typeof LayoutAdminEventsRoute
+  '/admin/orders': typeof LayoutAdminOrdersRoute
   '/admin/products': typeof LayoutAdminProductsRoute
+  '/admin/refunds': typeof LayoutAdminRefundsRoute
   '/orders/$id': typeof StorefrontOrdersIdRouteWithChildren
   '/products/$slug': typeof StorefrontProductsSlugRoute
   '/admin/': typeof LayoutAdminIndexRoute
@@ -169,7 +190,10 @@ export interface FileRoutesByTo {
   '/cart': typeof StorefrontCartRoute
   '/checkout': typeof StorefrontCheckoutRoute
   '/orders': typeof StorefrontOrdersRouteWithChildren
+  '/admin/events': typeof LayoutAdminEventsRoute
+  '/admin/orders': typeof LayoutAdminOrdersRoute
   '/admin/products': typeof LayoutAdminProductsRoute
+  '/admin/refunds': typeof LayoutAdminRefundsRoute
   '/orders/$id': typeof StorefrontOrdersIdRouteWithChildren
   '/products/$slug': typeof StorefrontProductsSlugRoute
   '/admin': typeof LayoutAdminIndexRoute
@@ -193,7 +217,10 @@ export interface FileRoutesById {
   '/_storefront/orders': typeof StorefrontOrdersRouteWithChildren
   '/_storefront/products': typeof StorefrontProductsRouteWithChildren
   '/_storefront/': typeof StorefrontIndexRoute
+  '/_layout/admin/events': typeof LayoutAdminEventsRoute
+  '/_layout/admin/orders': typeof LayoutAdminOrdersRoute
   '/_layout/admin/products': typeof LayoutAdminProductsRoute
+  '/_layout/admin/refunds': typeof LayoutAdminRefundsRoute
   '/_storefront/orders/$id': typeof StorefrontOrdersIdRouteWithChildren
   '/_storefront/products/$slug': typeof StorefrontProductsSlugRoute
   '/_layout/admin/': typeof LayoutAdminIndexRoute
@@ -216,7 +243,10 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/orders'
     | '/products'
+    | '/admin/events'
+    | '/admin/orders'
     | '/admin/products'
+    | '/admin/refunds'
     | '/orders/$id'
     | '/products/$slug'
     | '/admin/'
@@ -235,7 +265,10 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/orders'
+    | '/admin/events'
+    | '/admin/orders'
     | '/admin/products'
+    | '/admin/refunds'
     | '/orders/$id'
     | '/products/$slug'
     | '/admin'
@@ -258,7 +291,10 @@ export interface FileRouteTypes {
     | '/_storefront/orders'
     | '/_storefront/products'
     | '/_storefront/'
+    | '/_layout/admin/events'
+    | '/_layout/admin/orders'
     | '/_layout/admin/products'
+    | '/_layout/admin/refunds'
     | '/_storefront/orders/$id'
     | '/_storefront/products/$slug'
     | '/_layout/admin/'
@@ -389,11 +425,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAdminIndexRouteImport
       parentRoute: typeof LayoutAdminRoute
     }
+    '/_layout/admin/events': {
+      id: '/_layout/admin/events'
+      path: '/events'
+      fullPath: '/admin/events'
+      preLoaderRoute: typeof LayoutAdminEventsRouteImport
+      parentRoute: typeof LayoutAdminRoute
+    }
+    '/_layout/admin/orders': {
+      id: '/_layout/admin/orders'
+      path: '/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof LayoutAdminOrdersRouteImport
+      parentRoute: typeof LayoutAdminRoute
+    }
     '/_layout/admin/products': {
       id: '/_layout/admin/products'
       path: '/products'
       fullPath: '/admin/products'
       preLoaderRoute: typeof LayoutAdminProductsRouteImport
+      parentRoute: typeof LayoutAdminRoute
+    }
+    '/_layout/admin/refunds': {
+      id: '/_layout/admin/refunds'
+      path: '/refunds'
+      fullPath: '/admin/refunds'
+      preLoaderRoute: typeof LayoutAdminRefundsRouteImport
       parentRoute: typeof LayoutAdminRoute
     }
     '/_storefront/orders/$id': {
@@ -428,12 +485,18 @@ declare module '@tanstack/react-router' {
 }
 
 interface LayoutAdminRouteChildren {
+  LayoutAdminEventsRoute: typeof LayoutAdminEventsRoute
+  LayoutAdminOrdersRoute: typeof LayoutAdminOrdersRoute
   LayoutAdminProductsRoute: typeof LayoutAdminProductsRoute
+  LayoutAdminRefundsRoute: typeof LayoutAdminRefundsRoute
   LayoutAdminIndexRoute: typeof LayoutAdminIndexRoute
 }
 
 const LayoutAdminRouteChildren: LayoutAdminRouteChildren = {
+  LayoutAdminEventsRoute: LayoutAdminEventsRoute,
+  LayoutAdminOrdersRoute: LayoutAdminOrdersRoute,
   LayoutAdminProductsRoute: LayoutAdminProductsRoute,
+  LayoutAdminRefundsRoute: LayoutAdminRefundsRoute,
   LayoutAdminIndexRoute: LayoutAdminIndexRoute,
 }
 

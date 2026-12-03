@@ -1,4 +1,12 @@
-import { Briefcase, Home, Package, Users } from "lucide-react"
+import {
+  Briefcase,
+  ClipboardList,
+  Home,
+  Package,
+  Receipt,
+  Undo2,
+  Users,
+} from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -25,6 +33,9 @@ export function AppSidebar() {
         ...baseItems,
         { icon: Users, title: "Admin", path: "/admin" },
         { icon: Package, title: "Products", path: "/admin/products" },
+        { icon: ClipboardList, title: "Orders", path: "/admin/orders" },
+        { icon: Undo2, title: "Refunds", path: "/admin/refunds" },
+        { icon: Receipt, title: "Events", path: "/admin/events" },
       ]
     : baseItems
 
