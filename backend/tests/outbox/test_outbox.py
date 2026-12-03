@@ -55,6 +55,9 @@ def test_the_vocabulary_is_declared_and_only_three_types_are_published() -> None
         OUTBOX_ORDER_CANCELLED,
         OUTBOX_ORDER_SHIPPED,
         OUTBOX_ORDER_DELIVERED,
+        OUTBOX_REFUND_REQUESTED,
+        OUTBOX_REFUND_APPROVED,
+        OUTBOX_REFUND_REJECTED,
     )
     assert set(PUBLISHED_EVENT_TYPES) <= set(EVENT_TYPES)
     assert CANCELLATION_REASONS == {

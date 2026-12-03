@@ -17,6 +17,9 @@ from app.orders.models import Order
 from app.orders.schemas import OrderDetailPublic, OrderPublic
 from app.orders.state import ORDER_STATUS_PENDING, CheckoutConflict
 from app.outbox.events import CANCELLATION_REASON_CUSTOMER
+from app.payments.models import Payment
+from app.refunds import service as refund_service
+from app.refunds.schemas import RefundRequestCreate, RefundRequestPublic
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -62,6 +65,34 @@ def read_order(
 ) -> Any:
     """Return one of the caller's orders with its timeline."""
     return _detail(session, _own_order(session, current_user.id, order_id))
+
+
+@router.post("/{order_id}/refund-requests", response_model=RefundRequestPublic)
+def request_refund(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    order_id: uuid.UUID,
+    payload: RefundRequestCreate,
+) -> Any:
+    """Ask for a full refund of one of the caller's paid, shipped or delivered orders."""
+    order = _own_order(session, current_user.id, order_id)
+    payment = session.exec(
+        select(Payment).where(col(Payment.order_id) == order.id)
+    ).one_or_none()
+    if payment is None:
+        raise HTTPException(status_code=409, detail="There is no payment to refund")
+    try:
+        request = refund_service.create_refund_request(
+            session,
+            order=order,
+            payment=payment,
+            user_id=current_user.id,
+            reason=payload.reason,
+        )
+    except CheckoutConflict as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    return RefundRequestPublic.model_validate(request)
 
 
 @router.post("/{order_id}/cancel", response_model=OrderDetailPublic)

@@ -29,6 +29,7 @@ import app.catalog.models  # noqa: F401
 import app.orders.models  # noqa: F401
 import app.outbox.models  # noqa: F401
 import app.payments.models  # noqa: F401
+import app.refunds.models  # noqa: F401
 import app.shop.models  # noqa: F401
 
 target_metadata = SQLModel.metadata

@@ -136,9 +136,14 @@ def admin_cancel_order(
         raise CheckoutConflict(
             "Only a paid order can be cancelled by an administrator."
         )
-    require_transition(order.status, ORDER_STATUS_CANCELLED)
     previous_status = order.status
     settled_status = payment_status_of(session, order.id)
+    if settled_status == "succeeded":
+        # Money moved: a settled paid order must be refunded, not cancelled.
+        raise CheckoutConflict(
+            "A paid order with a settled payment must be refunded, not cancelled"
+        )
+    require_transition(order.status, ORDER_STATUS_CANCELLED)
 
     apply_cancellation(session, order, reason=CANCELLATION_REASON_ADMIN, now=now)
 

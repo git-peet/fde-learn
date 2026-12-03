@@ -315,7 +315,9 @@ def test_admin_cancel_restocks_once_and_records_the_payment_gap(
         coupon_code=shop["coupon"].code,
     )
     order_id = placed["order"]["id"]
-    set_status(db, order_id, "paid", payment_status="succeeded")
+    # A settled payment must go through the refund flow instead, so this test
+    # covers the unpaid-attempt path that still restocks.
+    set_status(db, order_id, "paid", payment_status="pending")
     assert stock_of(db, shop["product"].id) == 19
 
     response = client.post(
@@ -333,13 +335,34 @@ def test_admin_cancel_restocks_once_and_records_the_payment_gap(
     assert len(audits) == 1
     assert audits[0].data is not None
     assert audits[0].data["reason"] == "admin"
-    assert audits[0].data["payment_status"] == "succeeded"
+    assert audits[0].data["payment_status"] == "pending"
     assert audits[0].actor_user_id is not None
 
     events = [e for e in events_for(db, order_id) if e.event_type == "order_cancelled"]
     assert len(events) == 1
     assert events[0].payload is not None
     assert events[0].payload["reason"] == "admin"
+
+
+def test_a_settled_paid_order_cannot_be_cancelled_without_a_refund(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid", payment_status="succeeded")
+    stock_before = stock_of(db, shop["product"].id)
+
+    response = client.post(
+        f"{ADMIN_ORDERS}/{order_id}/cancel", headers=superuser_token_headers
+    )
+
+    assert response.status_code == 409, response.text
+    assert "refund" in response.json()["detail"].lower()
+    assert stock_of(db, shop["product"].id) == stock_before
+    assert [e.event_type for e in events_for(db, order_id)] == ["order_created"]
 
 
 def test_admin_cancel_is_only_allowed_from_paid(

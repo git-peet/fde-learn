@@ -5,6 +5,7 @@ from app.api.routes import (
     admin_catalog,
     admin_events,
     admin_orders,
+    admin_refunds,
     cart,
     catalog,
     checkout,
@@ -26,6 +27,7 @@ api_router.include_router(items.router)
 api_router.include_router(catalog.router)
 api_router.include_router(admin_catalog.router)
 api_router.include_router(admin_orders.router)
+api_router.include_router(admin_refunds.router)
 api_router.include_router(admin_events.router)
 api_router.include_router(addresses.router)
 api_router.include_router(cart.router)
