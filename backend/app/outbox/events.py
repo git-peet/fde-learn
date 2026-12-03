@@ -27,11 +27,13 @@ EVENT_TYPES: tuple[str, ...] = (
     OUTBOX_REFUND_REJECTED,
 )
 
-# The subset with a call site today; the rest arrive with P4.4 and P4.5.
+# The subset with a call site today; the refund events arrive with P4.5.
 PUBLISHED_EVENT_TYPES: tuple[str, ...] = (
     OUTBOX_ORDER_CREATED,
     OUTBOX_ORDER_PAID,
     OUTBOX_ORDER_CANCELLED,
+    OUTBOX_ORDER_SHIPPED,
+    OUTBOX_ORDER_DELIVERED,
 )
 
 # Why an order was cancelled. customer and admin are reserved for P4.3/P4.4.

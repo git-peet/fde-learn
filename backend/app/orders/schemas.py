@@ -70,6 +70,13 @@ class OrderDetailPublic(OrderPublic):
     timeline: list[OrderTimelineEntryPublic] = Field(default_factory=list)
 
 
+class OrderAdminPublic(OrderPublic):
+    """An order as an administrator sees it: the customer is part of the view."""
+
+    user_id: uuid.UUID
+    user_email: str
+
+
 class CheckoutResult(SQLModel):
     """An order plus, when one exists, its payment attempt."""
 

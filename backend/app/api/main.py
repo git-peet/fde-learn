@@ -3,6 +3,8 @@ from fastapi import APIRouter
 from app.api.routes import (
     addresses,
     admin_catalog,
+    admin_events,
+    admin_orders,
     cart,
     catalog,
     checkout,
@@ -23,6 +25,8 @@ api_router.include_router(utils.router)
 api_router.include_router(items.router)
 api_router.include_router(catalog.router)
 api_router.include_router(admin_catalog.router)
+api_router.include_router(admin_orders.router)
+api_router.include_router(admin_events.router)
 api_router.include_router(addresses.router)
 api_router.include_router(cart.router)
 api_router.include_router(checkout.router)
