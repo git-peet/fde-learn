@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { OrdersService } from "@/client"
@@ -13,39 +12,25 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { LoadingButton } from "@/components/ui/loading-button"
-import useCustomToast from "@/hooks/useCustomToast"
+import { useAppMutation } from "@/hooks/useAppMutation"
 
 interface CancelOrderButtonProps {
   orderId: string
 }
 
-function errorDetail(error: unknown): string | null {
-  const detail = (error as { response?: { data?: { detail?: unknown } } })
-    ?.response?.data?.detail
-  return typeof detail === "string" ? detail : null
-}
-
 export default function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const queryClient = useQueryClient()
-  const { showSuccessToast } = useCustomToast()
 
-  const cancel = useMutation({
+  const cancel = useAppMutation({
     mutationFn: () =>
       OrdersService.cancelMyOrder({ path: { order_id: orderId } }),
-    onSuccess: () => {
-      showSuccessToast("Order cancelled")
-      setIsOpen(false)
-      void queryClient.invalidateQueries({ queryKey: ["orders"] })
-      void queryClient.invalidateQueries({ queryKey: ["order", orderId] })
-    },
-    onError: (error) => {
-      setProblem(
-        errorDetail(error) ??
-          "The order could not be cancelled. Refresh the page and try again.",
-      )
-    },
+    successMessage: "Order cancelled",
+    invalidate: [["orders"], ["order", orderId]],
+    fallbackMessage:
+      "The order could not be cancelled. Refresh the page and try again.",
+    onSuccess: () => setIsOpen(false),
+    onError: setProblem,
   })
 
   return (

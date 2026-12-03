@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { AdminRefundsService, type RefundRequestPublic } from "@/client"
@@ -14,46 +14,36 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import useCustomToast from "@/hooks/useCustomToast"
+import { useAppMutation } from "@/hooks/useAppMutation"
 import RefundDecisionDialog from "./RefundDecisionDialog"
 
 interface RefundQueueProps {
   requests: RefundRequestPublic[]
 }
 
-function errorDetail(error: unknown): string | null {
-  const detail = (error as { response?: { data?: { detail?: unknown } } })
-    ?.response?.data?.detail
-  return typeof detail === "string" ? detail : null
-}
-
 export default function RefundQueue({ requests }: RefundQueueProps) {
   const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
   const [rejecting, setRejecting] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
 
-  const approve = useMutation({
+  const approve = useAppMutation({
     mutationFn: (requestId: string) =>
       AdminRefundsService.refundsApprove({
         path: { request_id: requestId },
       }),
-    onSuccess: () => {
-      setFailure(null)
-      showSuccessToast("The refund was approved and the payment refunded")
-      void queryClient.invalidateQueries({ queryKey: ["admin-refunds"] })
-    },
-    onError: (error) => {
+    successMessage: "The refund was approved and the payment refunded",
+    invalidate: [["admin-refunds"]],
+    fallbackMessage:
+      "The provider did not accept the refund. The request stays open for a retry.",
+    onSuccess: () => setFailure(null),
+    onError: (message) => {
       // A 502 leaves the request approving so the same button retries it.
-      setFailure(
-        errorDetail(error) ??
-          "The provider did not accept the refund. The request stays open for a retry.",
-      )
+      setFailure(message)
       void queryClient.invalidateQueries({ queryKey: ["admin-refunds"] })
     },
   })
 
-  const reject = useMutation({
+  const reject = useAppMutation({
     mutationFn: ({
       requestId,
       reason,
@@ -65,14 +55,10 @@ export default function RefundQueue({ requests }: RefundQueueProps) {
         path: { request_id: requestId },
         body: { reason },
       }),
-    onSuccess: () => {
-      setRejecting(null)
-      showSuccessToast("The refund request was rejected")
-      void queryClient.invalidateQueries({ queryKey: ["admin-refunds"] })
-    },
-    onError: (error) => {
-      showErrorToast(errorDetail(error) ?? "The rejection failed")
-    },
+    successMessage: "The refund request was rejected",
+    invalidate: [["admin-refunds"]],
+    fallbackMessage: "The rejection failed",
+    onSuccess: () => setRejecting(null),
   })
 
   if (requests.length === 0) {

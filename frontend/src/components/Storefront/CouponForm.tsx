@@ -1,12 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { type CartPublic, CartService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import useCustomToast from "@/hooks/useCustomToast"
-import { handleError } from "@/utils"
+import { useAppMutation } from "@/hooks/useAppMutation"
 
 interface CouponFormProps {
   cart: CartPublic
@@ -15,43 +13,24 @@ interface CouponFormProps {
 export default function CouponForm({ cart }: CouponFormProps) {
   const [code, setCode] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
-
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["cart"] })
-  }
-
-  const apply = useMutation({
+  const apply = useAppMutation({
     mutationFn: (value: string) =>
       CartService.applyCoupon({ body: { code: value } }),
+    successMessage: "Coupon applied",
+    invalidate: [["cart"]],
+    fallbackMessage: "The coupon was refused",
     onSuccess: () => {
       setCode("")
       setError(null)
-      showSuccessToast("Coupon applied")
-      invalidate()
     },
-    onError: (err) => {
-      const detail = (err as { response?: { data?: { detail?: string } } })
-        .response?.data?.detail
-      setError(
-        typeof detail === "string"
-          ? detail
-          : err instanceof Error
-            ? err.message
-            : "The coupon was refused",
-      )
-    },
+    onError: setError,
   })
 
-  const remove = useMutation({
+  const remove = useAppMutation({
     mutationFn: () => CartService.removeCoupon(),
-    onSuccess: () => {
-      setError(null)
-      showSuccessToast("Coupon removed")
-      invalidate()
-    },
-    onError: handleError.bind(showErrorToast),
+    successMessage: "Coupon removed",
+    invalidate: [["cart"]],
+    onSuccess: () => setError(null),
   })
 
   if (cart.coupon) {

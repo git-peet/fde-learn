@@ -212,3 +212,41 @@ test("deleting a referenced product suggests deactivation", async ({
     page.getByRole("row").filter({ hasText: FIRST_PAGE_PRODUCT }),
   ).toBeVisible()
 })
+
+test("a refused stock change still refreshes the list", async ({ page }) => {
+  const listRequests: string[] = []
+  page.on("request", (request) => {
+    if (request.url().includes("/api/v1/admin/products?")) {
+      listRequests.push(request.url())
+    }
+  })
+
+  await page.goto("/admin/products")
+  const row = page
+    .getByRole("row")
+    .filter({ hasText: FIRST_PAGE_PRODUCT })
+    .first()
+  await expect(row).toBeVisible()
+  const before = listRequests.length
+
+  await page.route("**/api/v1/admin/products/*/stock", async (route) => {
+    if (route.request().method() === "POST") {
+      await route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Insufficient stock" }),
+      })
+      return
+    }
+    await route.continue()
+  })
+
+  await row.getByRole("button", { name: "Adjust stock" }).click()
+  await page.getByLabel("Change").fill("-100000")
+  await page.getByRole("button", { name: "Apply" }).click()
+
+  await expect(page.getByText("Insufficient stock")).toBeVisible()
+  // The screen invalidated on settle before the refactor, so it must refetch
+  // even though the request failed.
+  await expect.poll(() => listRequests.length).toBeGreaterThan(before)
+})

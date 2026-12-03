@@ -1,16 +1,15 @@
-import { test as base, expect, type Page } from "@playwright/test"
+import { test as base, expect } from "@playwright/test"
 
 import {
   actAs,
   clearCart,
   createProduct,
   type OwnedProduct,
-  placeOrder,
+  paidOrderFor,
   registerShopper,
   removeProduct,
   type Shopper,
   superuserHeaders,
-  waitForOrderStatus,
 } from "./utils/shop"
 
 const API = process.env.VITE_API_URL ?? "http://localhost:8100"
@@ -36,12 +35,6 @@ const test = base.extend<Shop>({
     await removeProduct(request, admin, product.id)
   },
 })
-
-async function paidOrderFor(page: Page, shopper: Shopper, productId: string) {
-  const placed = await placeOrder(page.request, shopper.headers, productId)
-  await waitForOrderStatus(page.request, shopper.headers, placed.id, "paid")
-  return placed.id
-}
 
 test.beforeEach(async ({ page, shopper }) => {
   await actAs(page, shopper)

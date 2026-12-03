@@ -1,12 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { AddressesService, type AddressPublic } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import useCustomToast from "@/hooks/useCustomToast"
-import { handleError } from "@/utils"
+import { useAppMutation } from "@/hooks/useAppMutation"
 
 interface AddressPickerProps {
   addresses: AddressPublic[]
@@ -30,10 +28,8 @@ export default function AddressPicker({
 }: AddressPickerProps) {
   const [isCreating, setIsCreating] = useState(addresses.length === 0)
   const [form, setForm] = useState(emptyForm)
-  const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
 
-  const create = useMutation({
+  const create = useAppMutation({
     mutationFn: () =>
       AddressesService.createAddress({
         body: {
@@ -45,14 +41,13 @@ export default function AddressPicker({
           country: form.country,
         },
       }),
-    onSuccess: (response) => {
-      showSuccessToast("Address saved")
+    successMessage: "Address saved",
+    invalidate: [["addresses"]],
+    onSuccess: (response: { data: { id: string } }) => {
       setForm(emptyForm)
       setIsCreating(false)
       onSelect(response.data.id)
-      queryClient.invalidateQueries({ queryKey: ["addresses"] })
     },
-    onError: handleError.bind(showErrorToast),
   })
 
   const update = (field: keyof typeof emptyForm, value: string) => {

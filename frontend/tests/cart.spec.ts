@@ -1,7 +1,8 @@
-import { test as base, expect, type Page } from "@playwright/test"
+import { test as base, expect } from "@playwright/test"
 
 import {
   actAs,
+  addFromDetail,
   clearCart,
   createProduct,
   type OwnedProduct,
@@ -43,12 +44,6 @@ const test = base.extend<Shop>({
     await removeProduct(request, admin, product.id)
   },
 })
-
-async function addFromDetail(page: Page, slug: string): Promise<void> {
-  await page.goto(`/products/${slug}`)
-  await page.getByRole("button", { name: "Add to cart" }).click()
-  await expect(page.getByText("Added to cart")).toBeVisible()
-}
 
 test.beforeEach(async ({ page, shopper, product }) => {
   await actAs(page, shopper)
@@ -157,4 +152,25 @@ test("a logged-out visitor sees a log-in prompt instead of the cart", async ({
   await expect(
     page.getByRole("heading", { name: "Log in to see your cart" }),
   ).toBeVisible()
+})
+
+test("a failure without a server detail shows the call-site wording", async ({
+  page,
+  product,
+}) => {
+  await addFromDetail(page, product.slug)
+  await page.goto("/cart")
+  // The coupon form's own sentence must survive a 500 that carries no detail.
+  await page.route("**/api/v1/cart/coupon", async (route) => {
+    if (route.request().method() === "POST") {
+      await route.fulfill({ status: 500, body: "Internal Server Error" })
+      return
+    }
+    await route.continue()
+  })
+
+  await page.getByLabel("Coupon code").fill("BOOM500")
+  await page.getByRole("button", { name: "Apply" }).click()
+
+  await expect(page.getByText("The coupon was refused")).toBeVisible()
 })

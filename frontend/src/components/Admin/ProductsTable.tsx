@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { AdminCatalogService, type ProductAdmin } from "@/client"
@@ -6,32 +5,23 @@ import type { DataTableFeatures } from "@/components/Common/DataTable"
 import { formatPriceCents } from "@/components/Storefront/ProductCard"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import useCustomToast from "@/hooks/useCustomToast"
+import { useAppMutation } from "@/hooks/useAppMutation"
 import AdjustStock from "./AdjustStock"
 import DeleteProduct from "./DeleteProduct"
 import EditProduct from "./EditProduct"
 
 function ToggleActive({ product }: { product: ProductAdmin }) {
-  const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
-
-  const toggle = useMutation({
+  const toggle = useAppMutation({
     mutationFn: () =>
       AdminCatalogService.catalogUpdateProduct({
         path: { product_id: product.id },
         body: { is_active: !product.is_active },
       }),
-    onSuccess: () => {
-      showSuccessToast(
-        product.is_active ? "Product deactivated" : "Product reactivated",
-      )
-      void queryClient.invalidateQueries({ queryKey: ["admin-products"] })
-      void queryClient.invalidateQueries({ queryKey: ["products"] })
-      void queryClient.invalidateQueries({
-        queryKey: ["product", product.slug],
-      })
-    },
-    onError: () => showErrorToast("The product could not be updated"),
+    successMessage: product.is_active
+      ? "Product deactivated"
+      : "Product reactivated",
+    invalidate: [["admin-products"], ["products"], ["product", product.slug]],
+    fallbackMessage: "The product could not be updated",
   })
 
   return (

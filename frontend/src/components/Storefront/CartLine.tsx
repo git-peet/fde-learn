@@ -1,46 +1,31 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Minus, Plus, Trash2 } from "lucide-react"
 
 import { type CartItemPublic, CartService } from "@/client"
 import { formatPriceCents } from "@/components/Storefront/ProductCard"
 import { Button } from "@/components/ui/button"
-import useCustomToast from "@/hooks/useCustomToast"
-import { handleError } from "@/utils"
+import { useAppMutation } from "@/hooks/useAppMutation"
 
 interface CartLineProps {
   item: CartItemPublic
 }
 
 export default function CartLine({ item }: CartLineProps) {
-  const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
-
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["cart"] })
-  }
-
-  const setQuantity = useMutation({
+  const setQuantity = useAppMutation({
     mutationFn: (quantity: number) =>
       CartService.updateCartItem({
         path: { item_id: item.id },
         body: { quantity },
       }),
-    onSuccess: () => {
-      showSuccessToast("Cart updated")
-      invalidate()
-    },
-    onError: handleError.bind(showErrorToast),
+    successMessage: "Cart updated",
+    invalidate: [["cart"]],
   })
 
-  const remove = useMutation({
+  const remove = useAppMutation({
     mutationFn: () =>
       CartService.deleteCartItem({ path: { item_id: item.id } }),
-    onSuccess: () => {
-      showSuccessToast("Item removed")
-      invalidate()
-    },
-    onError: handleError.bind(showErrorToast),
+    successMessage: "Item removed",
+    invalidate: [["cart"]],
   })
 
   const pending = setQuantity.isPending || remove.isPending

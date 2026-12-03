@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { isLoggedIn } from "@/hooks/useAuth"
+import { errorMessage } from "@/lib/errors"
 
 const FLAT_SHIPPING_CENTS = 495
 const FREE_SHIPPING_THRESHOLD_CENTS = 5000
@@ -80,15 +81,7 @@ function CheckoutContent() {
       })
     },
     onError: (error) => {
-      const detail = (error as { response?: { data?: { detail?: string } } })
-        .response?.data?.detail
-      setFailure(
-        typeof detail === "string"
-          ? detail
-          : error instanceof Error
-            ? error.message
-            : "The checkout failed",
-      )
+      setFailure(errorMessage(error, "The checkout failed"))
       // A new attempt must not replay the failed order.
       setIdempotencyKey(crypto.randomUUID())
     },

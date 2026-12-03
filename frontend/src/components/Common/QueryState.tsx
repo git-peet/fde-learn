@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { errorMessage } from "@/lib/errors"
 
 interface QueryStateProps {
   /** True while the first request is still in flight. */
@@ -19,12 +20,8 @@ interface QueryStateProps {
   children: ReactNode
 }
 
-function errorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) {
-    return error.message
-  }
-  return "The request failed. Check that the API is running and try again."
-}
+const REQUEST_FAILED =
+  "The request failed. Check that the API is running and try again."
 
 /**
  * Shared loading / error / empty rendering for data screens, so every screen
@@ -56,7 +53,7 @@ export function QueryState({
         <AlertCircle />
         <AlertTitle>Something went wrong</AlertTitle>
         <AlertDescription>
-          <p>{errorMessage(error)}</p>
+          <p>{errorMessage(error, REQUEST_FAILED)}</p>
           {onRetry ? (
             <Button
               variant="outline"

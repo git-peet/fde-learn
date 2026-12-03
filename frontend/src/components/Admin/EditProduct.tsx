@@ -30,16 +30,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import useCustomToast from "@/hooks/useCustomToast"
+import { apiDetail, errorMessage } from "@/lib/errors"
 
 interface EditProductProps {
   product: ProductAdmin
-}
-
-function errorDetail(error: unknown): string | null {
-  const detail = (error as { response?: { data?: { detail?: unknown } } })
-    ?.response?.data?.detail
-  if (typeof detail === "string") return detail
-  return null
 }
 
 const EditProduct = ({ product }: EditProductProps) => {
@@ -93,12 +87,13 @@ const EditProduct = ({ product }: EditProductProps) => {
       setIsOpen(false)
     },
     onError: (error) => {
-      const detail = errorDetail(error)
+      // A server detail is shown inline; a silent failure becomes a toast.
+      const detail = apiDetail(error)
       if (detail) {
         setProblem(detail)
         return
       }
-      showErrorToast("The product could not be saved")
+      showErrorToast(errorMessage(error, "The product could not be saved"))
     },
   })
 

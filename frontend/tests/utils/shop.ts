@@ -264,3 +264,44 @@ export async function withApi<T>(
     await closeApi(api, true)
   }
 }
+
+/** Add one unit of a product from its detail page, as a shopper would. */
+export async function addFromDetail(page: Page, slug: string): Promise<void> {
+  await page.goto(`/products/${slug}`)
+  await page.getByRole("button", { name: "Add to cart" }).click()
+  await expect(page.getByText("Added to cart")).toBeVisible()
+}
+
+/** Pick the saved address, or create one when the shopper has none. */
+export async function selectOrCreateAddress(page: Page): Promise<void> {
+  const newAddressForm = page.getByRole("form", { name: "New address" })
+  await expect(
+    newAddressForm.or(page.getByRole("radio").first()).first(),
+  ).toBeVisible({ timeout: 10_000 })
+
+  if (await newAddressForm.isVisible()) {
+    await page.getByLabel("Full name").fill("Sanne de Vries")
+    await page.getByLabel("Address", { exact: true }).fill("Keizersgracht 1")
+    await page.getByLabel("City").fill("Amsterdam")
+    await page.getByLabel("Postal code").fill("1015 CJ")
+    await page.getByRole("button", { name: "Save address" }).click()
+    await expect(page.getByText("Address saved")).toBeVisible()
+    return
+  }
+
+  const firstAddress = page.getByRole("radio").first()
+  if (await firstAddress.isVisible()) {
+    await firstAddress.check()
+  }
+}
+
+/** Place an order for the shopper and wait until the webhook settles it. */
+export async function paidOrderFor(
+  page: Page,
+  shopper: Shopper,
+  productId: string,
+): Promise<string> {
+  const placed = await placeOrder(page.request, shopper.headers, productId)
+  await waitForOrderStatus(page.request, shopper.headers, placed.id, "paid")
+  return placed.id
+}

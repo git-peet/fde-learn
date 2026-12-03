@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
@@ -36,8 +35,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useAppMutation } from "@/hooks/useAppMutation"
 import useCustomToast from "@/hooks/useCustomToast"
-import { handleError } from "@/utils"
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
@@ -78,8 +77,7 @@ const AddProduct = ({
 }: AddProductProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const [isActive, setIsActive] = useState(true)
-  const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const { showErrorToast } = useCustomToast()
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -94,19 +92,17 @@ const AddProduct = ({
     },
   })
 
-  const mutation = useMutation({
+  const mutation = useAppMutation({
     mutationFn: (data: ProductCreate) =>
       AdminCatalogService.catalogCreateProduct({ body: data }),
+    successMessage: "Product created successfully",
+    invalidate: [["admin-products"], ["products"]],
+    // This screen refetched after a refused request too (409 slug/stock).
+    invalidateOn: "settled",
     onSuccess: () => {
-      showSuccessToast("Product created successfully")
       form.reset()
       setIsActive(true)
       setIsOpen(false)
-    },
-    onError: handleError.bind(showErrorToast),
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-products"] })
-      queryClient.invalidateQueries({ queryKey: ["products"] })
     },
   })
 

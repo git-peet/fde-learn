@@ -1,13 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
-import { type OrderDetailPublic, OrdersService } from "@/client"
+import {
+  type OrderDetailPublic,
+  OrdersService,
+  type RefundRequestPublic,
+} from "@/client"
 import { formatPriceCents } from "@/components/Storefront/ProductCard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import useCustomToast from "@/hooks/useCustomToast"
+import { useAppMutation } from "@/hooks/useAppMutation"
 
 const REQUEST_LABELS: Record<string, string> = {
   requested: "Refund requested",
@@ -24,31 +27,13 @@ const ELIGIBLE_STATUSES = ["paid", "shipped", "delivered"]
 
 interface RefundPanelProps {
   order: OrderDetailPublic
+  requests: RefundRequestPublic[]
 }
 
-function errorDetail(error: unknown): string | null {
-  const detail = (error as { response?: { data?: { detail?: unknown } } })
-    ?.response?.data?.detail
-  return typeof detail === "string" ? detail : null
-}
-
-export default function RefundPanel({ order }: RefundPanelProps) {
+export default function RefundPanel({ order, requests }: RefundPanelProps) {
   const [note, setNote] = useState("")
   const [problem, setProblem] = useState<string | null>(null)
-  const queryClient = useQueryClient()
-  const { showSuccessToast } = useCustomToast()
 
-  const requestsQuery = useQuery({
-    queryKey: ["refund-requests", order.id],
-    queryFn: async () =>
-      (
-        await OrdersService.readRefundRequests({
-          path: { order_id: order.id },
-        })
-      ).data,
-  })
-
-  const requests = requestsQuery.data ?? []
   const latest = requests[0]
   const active = latest
     ? latest.status === "requested" || latest.status === "approving"
@@ -57,49 +42,41 @@ export default function RefundPanel({ order }: RefundPanelProps) {
   const canRequest =
     ELIGIBLE_STATUSES.includes(order.status) && !active && !atLimit
 
-  const request = useMutation({
+  const request = useAppMutation({
     mutationFn: () =>
       OrdersService.requestRefund({
         path: { order_id: order.id },
         body: { reason: note.trim() === "" ? null : note.trim() },
       }),
+    successMessage: "Refund requested",
+    invalidate: [
+      ["refund-requests", order.id],
+      ["order", order.id],
+      ["orders"],
+    ],
+    fallbackMessage:
+      "The refund could not be requested. Refresh the page and try again.",
     onSuccess: () => {
       setProblem(null)
       setNote("")
-      showSuccessToast("Refund requested")
-      void queryClient.invalidateQueries({
-        queryKey: ["refund-requests", order.id],
-      })
-      void queryClient.invalidateQueries({ queryKey: ["order", order.id] })
-      void queryClient.invalidateQueries({ queryKey: ["orders"] })
     },
-    onError: (error) => {
-      setProblem(
-        errorDetail(error) ??
-          "The refund could not be requested. Refresh the page and try again.",
-      )
-    },
+    onError: setProblem,
   })
 
-  const withdraw = useMutation({
+  const withdraw = useAppMutation({
     mutationFn: () =>
       OrdersService.withdrawRefundRequest({
         path: { order_id: order.id, request_id: latest?.id ?? "" },
       }),
-    onSuccess: () => {
-      showSuccessToast("Refund request withdrawn")
-      void queryClient.invalidateQueries({
-        queryKey: ["refund-requests", order.id],
-      })
-      void queryClient.invalidateQueries({ queryKey: ["order", order.id] })
-      void queryClient.invalidateQueries({ queryKey: ["orders"] })
-    },
-    onError: (error) => {
-      setProblem(
-        errorDetail(error) ??
-          "The request could not be withdrawn. Refresh the page and try again.",
-      )
-    },
+    successMessage: "Refund request withdrawn",
+    invalidate: [
+      ["refund-requests", order.id],
+      ["order", order.id],
+      ["orders"],
+    ],
+    fallbackMessage:
+      "The request could not be withdrawn. Refresh the page and try again.",
+    onError: setProblem,
   })
 
   return (

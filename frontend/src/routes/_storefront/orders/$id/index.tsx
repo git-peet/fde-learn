@@ -43,11 +43,22 @@ function OrderDetail() {
   })
 
   const order = orderQuery.data
-  const refundEntries =
-    order?.timeline?.filter(
-      (entry) => entry.event_type === "refund_requested",
-    ) ?? []
-  const requestedAt = refundEntries[refundEntries.length - 1]?.created_at
+  // The refund request rows are the record; the outbox timeline is only the
+  // history view, so refund state is read from one source here.
+  const refundsQuery = useQuery({
+    queryKey: ["refund-requests", id],
+    queryFn: async () =>
+      (
+        await OrdersService.readRefundRequests({
+          path: { order_id: id },
+        })
+      ).data,
+    enabled: orderQuery.isSuccess,
+  })
+  const requests = refundsQuery.data ?? []
+  const latestRequest = requests[0]
+  const requestedAt =
+    latestRequest?.status === "requested" ? latestRequest.created_at : undefined
 
   return (
     <div className="flex flex-col gap-6">
@@ -146,7 +157,7 @@ function OrderDetail() {
                   <OrderTimeline entries={order.timeline} />
                 </section>
 
-                <RefundPanel order={order} />
+                <RefundPanel order={order} requests={requests} />
               </div>
 
               <div className="flex flex-col gap-4">

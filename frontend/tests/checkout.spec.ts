@@ -1,13 +1,15 @@
-import { test as base, expect, type Page } from "@playwright/test"
+import { test as base, expect } from "@playwright/test"
 
 import {
   actAs,
+  addFromDetail,
   clearCart,
   createProduct,
   type OwnedProduct,
   registerShopper,
   removeProduct,
   type Shopper,
+  selectOrCreateAddress,
   superuserHeaders,
 } from "./utils/shop"
 
@@ -46,34 +48,6 @@ const test = base.extend<Shop>({
   },
 })
 
-async function addProductFromDetail(page: Page, slug: string): Promise<void> {
-  await page.goto(`/products/${slug}`)
-  await page.getByRole("button", { name: "Add to cart" }).click()
-  await expect(page.getByText("Added to cart")).toBeVisible()
-}
-
-async function selectOrCreateAddress(page: Page): Promise<void> {
-  const newAddressForm = page.getByRole("form", { name: "New address" })
-  // A brand-new shopper has no addresses, so wait for one of the two states.
-  await expect(
-    newAddressForm.or(page.getByRole("radio").first()).first(),
-  ).toBeVisible({ timeout: 10_000 })
-  if (await newAddressForm.isVisible()) {
-    await page.getByLabel("Full name").fill("Sanne de Vries")
-    await page.getByLabel("Address", { exact: true }).fill("Keizersgracht 1")
-    await page.getByLabel("City").fill("Amsterdam")
-    await page.getByLabel("Postal code").fill("1015 CJ")
-    await page.getByRole("button", { name: "Save address" }).click()
-    await expect(page.getByText("Address saved")).toBeVisible()
-    return
-  }
-
-  const firstAddress = page.getByRole("radio").first()
-  if (await firstAddress.isVisible()) {
-    await firstAddress.check()
-  }
-}
-
 test.beforeEach(async ({ page, shopper }) => {
   await actAs(page, shopper)
   await clearCart(page.request, shopper.headers)
@@ -83,7 +57,7 @@ test("checkout with the success card reaches the confirmation page", async ({
   page,
   product,
 }) => {
-  await addProductFromDetail(page, product.slug)
+  await addFromDetail(page, product.slug)
   await page.getByRole("link", { name: /^Cart/ }).click()
   await page.getByRole("link", { name: "Proceed to checkout" }).click()
 
@@ -109,7 +83,7 @@ test("a declined card is cancelled by the provider callback", async ({
 }) => {
   // The mock accepts create_payment for both test cards and declines at
   // confirmation time; its own callback then cancels the order (P3.3/P3.6).
-  await addProductFromDetail(page, product.slug)
+  await addFromDetail(page, product.slug)
   await page.goto("/checkout")
   await selectOrCreateAddress(page)
 
@@ -153,7 +127,7 @@ test("checkout explains every missing condition", async ({
     })
   }
 
-  await addProductFromDetail(page, product.slug)
+  await addFromDetail(page, product.slug)
   await page.goto("/checkout")
 
   const blockers = page

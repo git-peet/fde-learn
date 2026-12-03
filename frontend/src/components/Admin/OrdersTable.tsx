@@ -15,6 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import useCustomToast from "@/hooks/useCustomToast"
+import { apiDetail, errorMessage } from "@/lib/errors"
 
 type Action = "ship" | "deliver" | "cancel"
 
@@ -29,12 +30,6 @@ function allowedActions(status: string): Action[] {
   if (status === "paid") return ["ship", "cancel"]
   if (status === "shipped") return ["deliver"]
   return []
-}
-
-function conflictMessage(error: unknown): string | null {
-  const detail = (error as { response?: { data?: { detail?: unknown } } })
-    ?.response?.data?.detail
-  return typeof detail === "string" ? detail : null
 }
 
 interface OrdersTableProps {
@@ -72,14 +67,13 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
       void queryClient.invalidateQueries({ queryKey: ["admin-orders"] })
     },
     onError: (error) => {
-      const detail = conflictMessage(error)
+      // A refused transition is shown inline; anything else is a toast.
+      const detail = apiDetail(error)
       if (detail) {
         setConflict(detail)
         return
       }
-      showErrorToast(
-        error instanceof Error ? error.message : "The action failed",
-      )
+      showErrorToast(errorMessage(error, "The action failed"))
     },
     onSettled: () => setBusy(null),
   })

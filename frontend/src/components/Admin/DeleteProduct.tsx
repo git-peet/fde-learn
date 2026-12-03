@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { AdminCatalogService, type ProductAdmin } from "@/client"
@@ -15,7 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { LoadingButton } from "@/components/ui/loading-button"
-import useCustomToast from "@/hooks/useCustomToast"
+import { useAppMutation } from "@/hooks/useAppMutation"
 
 interface DeleteProductProps {
   product: ProductAdmin
@@ -24,42 +23,33 @@ interface DeleteProductProps {
 const DeleteProduct = ({ product }: DeleteProductProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const [blocked, setBlocked] = useState(false)
-  const queryClient = useQueryClient()
-  const { showSuccessToast } = useCustomToast()
+  const invalidate = [
+    ["admin-products"],
+    ["products"],
+    ["product", product.slug],
+  ]
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ["admin-products"] })
-    void queryClient.invalidateQueries({ queryKey: ["products"] })
-    void queryClient.invalidateQueries({ queryKey: ["product", product.slug] })
-  }
-
-  const remove = useMutation({
+  const remove = useAppMutation({
     mutationFn: () =>
       AdminCatalogService.catalogDeleteProduct({
         path: { product_id: product.id },
       }),
-    onSuccess: () => {
-      showSuccessToast("Product deleted")
-      invalidate()
-      setIsOpen(false)
-    },
-    onError: () => {
-      // The API answers 409 when orders or stock history still reference it.
-      setBlocked(true)
-    },
+    successMessage: "Product deleted",
+    invalidate,
+    onSuccess: () => setIsOpen(false),
+    // The API answers 409 when orders or stock history still reference it.
+    onError: () => setBlocked(true),
   })
 
-  const deactivate = useMutation({
+  const deactivate = useAppMutation({
     mutationFn: () =>
       AdminCatalogService.catalogUpdateProduct({
         path: { product_id: product.id },
         body: { is_active: false },
       }),
-    onSuccess: () => {
-      showSuccessToast("Product deactivated instead")
-      invalidate()
-      setIsOpen(false)
-    },
+    successMessage: "Product deactivated instead",
+    invalidate,
+    onSuccess: () => setIsOpen(false),
   })
 
   return (

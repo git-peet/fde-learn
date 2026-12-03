@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { AdminCatalogService, type ProductAdmin } from "@/client"
@@ -16,8 +15,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
-import useCustomToast from "@/hooks/useCustomToast"
-import { handleError } from "@/utils"
+import { useAppMutation } from "@/hooks/useAppMutation"
 
 interface AdjustStockProps {
   product: ProductAdmin
@@ -26,9 +24,6 @@ interface AdjustStockProps {
 const AdjustStock = ({ product }: AdjustStockProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const [delta, setDelta] = useState("")
-  const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
-
   const parsedDelta = Number(delta)
   const deltaIsValid =
     delta.trim() !== "" &&
@@ -36,23 +31,20 @@ const AdjustStock = ({ product }: AdjustStockProps) => {
     parsedDelta !== 0 &&
     Math.abs(parsedDelta) <= 1_000_000
 
-  const mutation = useMutation({
+  const mutation = useAppMutation({
     mutationFn: () =>
       AdminCatalogService.catalogAdjustProductStock({
         path: { product_id: product.id },
         body: { delta: parsedDelta, reason: "manual_adjustment" },
       }),
-    onSuccess: (response) => {
-      showSuccessToast(
-        `Stock is now ${response.data.stock_qty} for ${product.name}`,
-      )
+    successMessage: (response) =>
+      `Stock is now ${response.data.stock_qty} for ${product.name}`,
+    invalidate: [["admin-products"], ["products"]],
+    // This screen refetched after a refused request too (409 slug/stock).
+    invalidateOn: "settled",
+    onSuccess: () => {
       setDelta("")
       setIsOpen(false)
-    },
-    onError: handleError.bind(showErrorToast),
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-products"] })
-      queryClient.invalidateQueries({ queryKey: ["products"] })
     },
   })
 

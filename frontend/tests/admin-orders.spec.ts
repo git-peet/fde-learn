@@ -1,8 +1,9 @@
-import { test as base, expect, type Page } from "@playwright/test"
+import { test as base, expect } from "@playwright/test"
 
 import {
   createProduct,
   type OwnedProduct,
+  paidOrderFor,
   placeOrder,
   registerShopper,
   removeProduct,
@@ -11,7 +12,6 @@ import {
   waitForOrderStatus,
 } from "./utils/shop"
 
-const SUCCESS_CARD = "4242424242424242"
 const DECLINED_CARD = "4000000000000002"
 
 interface Shop {
@@ -38,18 +38,6 @@ const test = base.extend<Shop>({
   },
 })
 
-async function placeOrderFor(
-  page: Page,
-  shopper: Shopper,
-  productId: string,
-  card: string,
-): Promise<string> {
-  const placed = await placeOrder(page.request, shopper.headers, productId, {
-    card,
-  })
-  return placed.id
-}
-
 test.beforeEach(async ({ page }) => {
   // The admin UI runs as the storage-state superuser; only the order creation
   // uses the spec-owned shopper (see placeOrderFor).
@@ -61,7 +49,7 @@ test("a paid order can be shipped and then delivered", async ({
   shopper,
   product,
 }) => {
-  const orderId = await placeOrderFor(page, shopper, product.id, SUCCESS_CARD)
+  const orderId = await paidOrderFor(page, shopper, product.id)
   await waitForOrderStatus(page.request, shopper.headers, orderId, "paid")
 
   await page.goto("/admin/orders")
@@ -84,13 +72,29 @@ test("a paid order can be shipped and then delivered", async ({
   await waitForOrderStatus(page.request, shopper.headers, orderId, "delivered")
 })
 
+async function cancelledOrderFor(
+  page: Parameters<typeof paidOrderFor>[0],
+  shopper: Shopper,
+  productId: string,
+): Promise<string> {
+  const placed = await placeOrder(page.request, shopper.headers, productId, {
+    card: DECLINED_CARD,
+  })
+  await waitForOrderStatus(
+    page.request,
+    shopper.headers,
+    placed.id,
+    "cancelled",
+  )
+  return placed.id
+}
+
 test("a cancelled order offers no actions", async ({
   page,
   shopper,
   product,
 }) => {
-  const orderId = await placeOrderFor(page, shopper, product.id, DECLINED_CARD)
-  await waitForOrderStatus(page.request, shopper.headers, orderId, "cancelled")
+  const orderId = await cancelledOrderFor(page, shopper, product.id)
 
   await page.goto("/admin/orders")
   await page.getByLabel("Filter orders by status").click()
@@ -106,14 +110,8 @@ test("the status filter narrows the table", async ({
   shopper,
   product,
 }) => {
-  const paidOrder = await placeOrderFor(page, shopper, product.id, SUCCESS_CARD)
-  await waitForOrderStatus(page.request, shopper.headers, paidOrder, "paid")
-  const cancelledOrder = await placeOrderFor(
-    page,
-    shopper,
-    product.id,
-    DECLINED_CARD,
-  )
+  const paidOrder = await paidOrderFor(page, shopper, product.id)
+  const cancelledOrder = await cancelledOrderFor(page, shopper, product.id)
   await waitForOrderStatus(
     page.request,
     shopper.headers,
