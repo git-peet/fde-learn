@@ -58,7 +58,7 @@ test("an admin can create a product and adjust its stock", async ({ page }) => {
     page
       .getByRole("row")
       .filter({ hasText: name })
-      .getByRole("cell", { name: "10" }),
+      .getByRole("cell", { name: "10", exact: true }),
   ).toBeVisible()
 
   await removeProduct(page, slug)
