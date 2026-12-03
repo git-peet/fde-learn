@@ -63,7 +63,7 @@ class OrderPublic(SQLModel):
     idempotency_key: str = Field(default="", exclude=True)
 
     @model_validator(mode="after")
-    def _mark_demo(self) -> "OrderPublic":
+    def _mark_demo(self) -> OrderPublic:
         self.demo = self.idempotency_key.startswith("demo-")
         return self
 
