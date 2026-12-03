@@ -8,6 +8,7 @@ like the payment webhook's settlement path.
 import uuid
 from datetime import datetime
 
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
@@ -24,12 +25,14 @@ from app.outbox.events import (
     OUTBOX_REFUND_APPROVED,
     OUTBOX_REFUND_REJECTED,
     OUTBOX_REFUND_REQUESTED,
+    OUTBOX_REFUND_WITHDRAWN,
 )
 from app.outbox.service import record_outbox_event
 from app.payments.base import RefundResult, RefundStatus
 from app.payments.models import Payment
 from app.refunds.models import (
     ACTIVE_REFUND_STATUSES,
+    MAX_REFUND_REQUESTS_PER_ORDER,
     REFUND_ERROR_FAILED,
     REFUND_ERROR_PROVIDER,
     REFUND_ERROR_UNKNOWN_PAYMENT,
@@ -37,6 +40,7 @@ from app.refunds.models import (
     REFUND_STATUS_APPROVING,
     REFUND_STATUS_REJECTED,
     REFUND_STATUS_REQUESTED,
+    REFUND_STATUS_WITHDRAWN,
     RefundRequest,
 )
 
@@ -103,6 +107,17 @@ def create_refund_request(
     now: datetime | None = None,
 ) -> RefundRequest:
     """Request a full refund of a paid, shipped or delivered order."""
+    attempts = session.exec(
+        select(func.count())
+        .select_from(RefundRequest)
+        .where(col(RefundRequest.order_id) == order.id)
+    ).one()
+    if attempts >= MAX_REFUND_REQUESTS_PER_ORDER:
+        raise CheckoutConflict(
+            "This order has reached the limit of two refund requests. "
+            "Contact support to continue."
+        )
+
     if active_request(session, order.id) is not None:
         raise CheckoutConflict("A refund request is already open for this order")
 
@@ -343,6 +358,67 @@ def reject_refund_request(
     record_outbox_event(
         session,
         event_type=OUTBOX_REFUND_REJECTED,
+        entity="order",
+        entity_id=order.id,
+        payload={
+            "refund_request_id": str(request.id),
+            "order_id": str(order.id),
+            "previous_status": request.previous_order_status,
+        },
+    )
+    session.commit()
+    session.refresh(request)
+    return request
+
+
+def withdraw_refund_request(
+    session: Session,
+    request_id: uuid.UUID,
+    *,
+    order: Order,
+    user_id: uuid.UUID,
+    now: datetime | None = None,
+) -> RefundRequest:
+    """Withdraw a request that is still ``requested`` and restore the order.
+
+    A request that is ``approving`` may already be talking to the provider, so
+    it is refused; ``approved``, ``rejected`` and ``withdrawn`` are terminal.
+    """
+    request = _lock(session, request_id)
+    if request.order_id != order.id:
+        session.commit()
+        raise RefundRequestNotFound("Refund request not found")
+    if request.status != REFUND_STATUS_REQUESTED:
+        session.commit()
+        raise CheckoutConflict(
+            "Only a refund request that is still under review can be withdrawn"
+        )
+
+    timestamp = now or get_datetime_utc()
+    require_transition(order.status, request.previous_order_status)
+
+    request.status = REFUND_STATUS_WITHDRAWN
+    request.updated_at = timestamp
+    session.add(request)
+
+    order.status = request.previous_order_status
+    order.updated_at = timestamp
+    session.add(order)
+
+    record_audit(
+        session,
+        action=OUTBOX_REFUND_WITHDRAWN,
+        entity="order",
+        entity_id=order.id,
+        actor_user_id=user_id,
+        data={
+            "refund_request_id": str(request.id),
+            "previous_status": request.previous_order_status,
+        },
+    )
+    record_outbox_event(
+        session,
+        event_type=OUTBOX_REFUND_WITHDRAWN,
         entity="order",
         entity_id=order.id,
         payload={

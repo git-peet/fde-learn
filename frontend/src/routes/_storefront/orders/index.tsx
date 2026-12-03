@@ -108,7 +108,14 @@ function OrderList() {
                     {order.id.slice(0, 8)}
                   </TableCell>
                   <TableCell>
-                    <OrderStatusBadge status={order.status} />
+                    <div className="flex flex-col gap-1">
+                      <OrderStatusBadge status={order.status} />
+                      {order.status === "refund_requested" ? (
+                        <span className="text-xs text-muted-foreground">
+                          A refund request is under review.
+                        </span>
+                      ) : null}
+                    </div>
                   </TableCell>
                   <TableCell className="tabular-nums">
                     {formatPriceCents(order.total_cents)}

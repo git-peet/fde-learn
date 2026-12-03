@@ -14,6 +14,7 @@ OUTBOX_ORDER_DELIVERED = "order_delivered"
 OUTBOX_REFUND_REQUESTED = "refund_requested"
 OUTBOX_REFUND_APPROVED = "refund_approved"
 OUTBOX_REFUND_REJECTED = "refund_rejected"
+OUTBOX_REFUND_WITHDRAWN = "refund_withdrawn"
 
 # The full declared set, used to reject typos when a row is written.
 EVENT_TYPES: tuple[str, ...] = (
@@ -25,6 +26,7 @@ EVENT_TYPES: tuple[str, ...] = (
     OUTBOX_REFUND_REQUESTED,
     OUTBOX_REFUND_APPROVED,
     OUTBOX_REFUND_REJECTED,
+    OUTBOX_REFUND_WITHDRAWN,
 )
 
 # The subset with a call site today.
@@ -37,6 +39,7 @@ PUBLISHED_EVENT_TYPES: tuple[str, ...] = (
     OUTBOX_REFUND_REQUESTED,
     OUTBOX_REFUND_APPROVED,
     OUTBOX_REFUND_REJECTED,
+    OUTBOX_REFUND_WITHDRAWN,
 )
 
 # Why an order was cancelled. customer and admin are reserved for P4.3/P4.4.

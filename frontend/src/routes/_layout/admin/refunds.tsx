@@ -9,7 +9,13 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 const PAGE_SIZE = 50
-const FILTERS = ["requested", "approving", "approved", "rejected"] as const
+const FILTERS = [
+  "requested",
+  "approving",
+  "approved",
+  "rejected",
+  "withdrawn",
+] as const
 
 export const Route = createFileRoute("/_layout/admin/refunds")({
   component: AdminRefunds,

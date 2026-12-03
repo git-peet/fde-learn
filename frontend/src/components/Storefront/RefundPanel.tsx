@@ -14,7 +14,11 @@ const REQUEST_LABELS: Record<string, string> = {
   approving: "Being processed",
   approved: "Refund approved",
   rejected: "Refund rejected",
+  withdrawn: "Withdrawn",
 }
+
+// The server enforces the same ceiling; this keeps the form honest.
+const MAX_REQUESTS = 2
 
 const ELIGIBLE_STATUSES = ["paid", "shipped", "delivered"]
 
@@ -49,7 +53,9 @@ export default function RefundPanel({ order }: RefundPanelProps) {
   const active = latest
     ? latest.status === "requested" || latest.status === "approving"
     : false
-  const canRequest = ELIGIBLE_STATUSES.includes(order.status) && !active
+  const atLimit = requests.length >= MAX_REQUESTS
+  const canRequest =
+    ELIGIBLE_STATUSES.includes(order.status) && !active && !atLimit
 
   const request = useMutation({
     mutationFn: () =>
@@ -75,6 +81,27 @@ export default function RefundPanel({ order }: RefundPanelProps) {
     },
   })
 
+  const withdraw = useMutation({
+    mutationFn: () =>
+      OrdersService.withdrawRefundRequest({
+        path: { order_id: order.id, request_id: latest?.id ?? "" },
+      }),
+    onSuccess: () => {
+      showSuccessToast("Refund request withdrawn")
+      void queryClient.invalidateQueries({
+        queryKey: ["refund-requests", order.id],
+      })
+      void queryClient.invalidateQueries({ queryKey: ["order", order.id] })
+      void queryClient.invalidateQueries({ queryKey: ["orders"] })
+    },
+    onError: (error) => {
+      setProblem(
+        errorDetail(error) ??
+          "The request could not be withdrawn. Refresh the page and try again.",
+      )
+    },
+  })
+
   return (
     <section
       aria-label="Refund"
@@ -95,6 +122,30 @@ export default function RefundPanel({ order }: RefundPanelProps) {
               Reason: {latest.decided_reason}
             </p>
           ) : null}
+          {latest.status === "rejected" ? (
+            <p className="text-sm text-muted-foreground">
+              {atLimit
+                ? "You have used both refund requests for this order. Contact support to continue."
+                : "You can request a new refund."}
+            </p>
+          ) : null}
+          {latest.status === "withdrawn" ? (
+            <p className="text-sm text-muted-foreground">
+              You withdrew this request, so the order is back to its previous
+              state.
+            </p>
+          ) : null}
+          {latest.status === "requested" ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="self-start"
+              disabled={withdraw.isPending}
+              onClick={() => withdraw.mutate()}
+            >
+              Withdraw request
+            </Button>
+          ) : null}
           {latest.status === "approving" && latest.last_error ? (
             <p className="text-sm text-muted-foreground">
               The payment provider did not accept it yet; the shop can retry.
@@ -114,6 +165,13 @@ export default function RefundPanel({ order }: RefundPanelProps) {
           <AlertTitle>The refund was not requested</AlertTitle>
           <AlertDescription>{problem}</AlertDescription>
         </Alert>
+      ) : null}
+
+      {!canRequest && !active && atLimit ? (
+        <p className="text-sm text-muted-foreground">
+          This order has reached the limit of two refund requests. Contact
+          support if you need to continue.
+        </p>
       ) : null}
 
       {canRequest ? (

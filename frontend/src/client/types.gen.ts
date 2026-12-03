@@ -3103,6 +3103,40 @@ export type ordersRequestRefundResponses = {
 
 export type ordersRequestRefundResponse = ordersRequestRefundResponses[keyof ordersRequestRefundResponses];
 
+export type ordersWithdrawRefundRequestData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+        /**
+         * Request Id
+         */
+        request_id: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/{order_id}/refund-requests/{request_id}/withdraw';
+};
+
+export type ordersWithdrawRefundRequestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type ordersWithdrawRefundRequestError = ordersWithdrawRefundRequestErrors[keyof ordersWithdrawRefundRequestErrors];
+
+export type ordersWithdrawRefundRequestResponses = {
+    /**
+     * Successful Response
+     */
+    200: RefundRequestPublic;
+};
+
+export type ordersWithdrawRefundRequestResponse = ordersWithdrawRefundRequestResponses[keyof ordersWithdrawRefundRequestResponses];
+
 export type ordersCancelMyOrderData = {
     body?: never;
     path: {

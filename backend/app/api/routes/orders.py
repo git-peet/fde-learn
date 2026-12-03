@@ -110,6 +110,33 @@ def read_refund_requests(
     return [RefundRequestPublic.model_validate(row) for row in rows]
 
 
+@router.post(
+    "/{order_id}/refund-requests/{request_id}/withdraw",
+    response_model=RefundRequestPublic,
+)
+def withdraw_refund_request(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    order_id: uuid.UUID,
+    request_id: uuid.UUID,
+) -> Any:
+    """Withdraw one of the caller's refund requests while it is under review."""
+    order = _own_order(session, current_user.id, order_id)
+    try:
+        request = refund_service.withdraw_refund_request(
+            session,
+            request_id,
+            order=order,
+            user_id=current_user.id,
+        )
+    except refund_service.RefundRequestNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except CheckoutConflict as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    return RefundRequestPublic.model_validate(request)
+
+
 @router.post("/{order_id}/cancel", response_model=OrderDetailPublic)
 def cancel_my_order(
     *, session: SessionDep, current_user: CurrentUser, order_id: uuid.UUID

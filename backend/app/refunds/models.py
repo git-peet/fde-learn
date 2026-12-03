@@ -21,13 +21,28 @@ REFUND_STATUS_REQUESTED = "requested"
 REFUND_STATUS_APPROVING = "approving"
 REFUND_STATUS_APPROVED = "approved"
 REFUND_STATUS_REJECTED = "rejected"
+# The customer can withdraw a request only while it is still "requested".
+REFUND_STATUS_WITHDRAWN = "withdrawn"
 
 REFUND_STATUSES: tuple[str, ...] = (
     REFUND_STATUS_REQUESTED,
     REFUND_STATUS_APPROVING,
     REFUND_STATUS_APPROVED,
     REFUND_STATUS_REJECTED,
+    REFUND_STATUS_WITHDRAWN,
 )
+
+# How many refund requests one order may ever have, counting withdrawn and
+# rejected attempts. Beyond this the remedy is out-of-band support, which this
+# build does not implement.
+MAX_REFUND_REQUESTS_PER_ORDER = 2
+
+
+def refund_status_check() -> str:
+    """The CHECK expression for ``refund_request.status``, from the tuple."""
+    allowed = ", ".join(f"'{status}'" for status in REFUND_STATUSES)
+    return f"status IN ({allowed})"
+
 
 # The request is "open" while it can still be approved.
 ACTIVE_REFUND_STATUSES: tuple[str, ...] = (
@@ -72,10 +87,7 @@ class RefundRequest(SQLModel, table=True):
     )
 
     __table_args__ = (
-        CheckConstraint(
-            "status IN ('requested', 'approving', 'approved', 'rejected')",
-            name="ck_refund_request_status",
-        ),
+        CheckConstraint(refund_status_check(), name="ck_refund_request_status"),
         CheckConstraint(
             "previous_order_status IN ('paid', 'shipped', 'delivered')",
             name="ck_refund_request_previous_status",

@@ -6,7 +6,7 @@ const LABELS: Record<string, string> = {
   shipped: "Shipped",
   delivered: "Delivered",
   cancelled: "Cancelled",
-  refund_requested: "Refund requested",
+  refund_requested: "Refund under review",
   refunded: "Refunded",
 }
 

@@ -254,3 +254,116 @@ test("another user's order is not reachable", async ({ page }) => {
 
   expect(attempt.status()).toBe(404)
 })
+
+test("a refund_requested order is signposted as under review", async ({
+  page,
+}) => {
+  const headers = await authHeaders(page)
+  const orderId = await paidOrderFor(page, headers)
+  const created = await page.request.post(
+    `${API}/api/v1/orders/${orderId}/refund-requests`,
+    { headers, data: { reason: "Please review." } },
+  )
+  expect(created.ok()).toBeTruthy()
+
+  await page.goto("/orders?page=1")
+  // Earlier cases also leave requests under review, so scope to this row.
+  const row = page.getByRole("row").filter({ hasText: orderId.slice(0, 8) })
+  await expect(row.getByText("Refund under review")).toBeVisible()
+  await expect(row.getByText("A refund request is under review.")).toBeVisible()
+
+  await page.goto(`/orders/${orderId}`)
+  const notice = page
+    .getByRole("alert")
+    .filter({ hasText: "Refund under review" })
+  await expect(notice).toBeVisible()
+  await expect(notice.getByText(/Requested /)).toBeVisible()
+})
+
+test("a customer can withdraw a request that is still under review", async ({
+  page,
+}) => {
+  const headers = await authHeaders(page)
+  const orderId = await paidOrderFor(page, headers)
+  const created = await page.request.post(
+    `${API}/api/v1/orders/${orderId}/refund-requests`,
+    { headers, data: { reason: "Changed my mind." } },
+  )
+  expect(created.ok()).toBeTruthy()
+
+  await page.goto(`/orders/${orderId}`)
+  await page.getByRole("button", { name: "Withdraw request" }).click()
+
+  await expect(page.getByText("Refund request withdrawn")).toBeVisible()
+  const panel = page.getByRole("region", { name: "Refund" })
+  await expect(panel.getByText("Withdrawn")).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Request refund" }),
+  ).toBeVisible()
+
+  const rows = await (
+    await page.request.get(`${API}/api/v1/orders/${orderId}/refund-requests`, {
+      headers,
+    })
+  ).json()
+  expect(rows[0].status).toBe("withdrawn")
+})
+
+test("a rejected request offers another attempt until the cap", async ({
+  page,
+}) => {
+  const headers = await authHeaders(page)
+  const orderId = await paidOrderFor(page, headers)
+
+  const first = await page.request.post(
+    `${API}/api/v1/orders/${orderId}/refund-requests`,
+    { headers, data: { reason: "First." } },
+  )
+  const firstId = (await first.json()).id
+  await page.request.post(
+    `${API}/api/v1/admin/refund-requests/${firstId}/reject`,
+    { headers, data: { reason: "Outside the refund window." } },
+  )
+
+  await page.goto(`/orders/${orderId}`)
+  const panel = page.getByRole("region", { name: "Refund" })
+  await expect(panel.getByText("Refund rejected")).toBeVisible()
+  await expect(
+    panel.getByText("Reason: Outside the refund window."),
+  ).toBeVisible()
+  await expect(panel.getByText("You can request a new refund.")).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Request refund" }),
+  ).toBeVisible()
+
+  // The second request is accepted, then the cap closes the form.
+  await page.getByRole("button", { name: "Request refund" }).click()
+  await expect(panel.getByText("Refund requested")).toBeVisible()
+
+  const third = await page.request.post(
+    `${API}/api/v1/orders/${orderId}/refund-requests`,
+    { headers, data: {} },
+  )
+  const secondId = (
+    await (
+      await page.request.get(
+        `${API}/api/v1/orders/${orderId}/refund-requests`,
+        { headers },
+      )
+    ).json()
+  )[0].id
+  await page.request.post(
+    `${API}/api/v1/orders/${orderId}/refund-requests/${secondId}/withdraw`,
+    { headers },
+  )
+
+  await page.goto(`/orders/${orderId}`)
+  await expect(
+    page.getByText("This order has reached the limit of two refund requests."),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Request refund" }),
+  ).toHaveCount(0)
+
+  expect(third.status()).toBe(409)
+})

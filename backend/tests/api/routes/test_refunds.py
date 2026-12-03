@@ -357,3 +357,168 @@ def test_reading_refund_requests_requires_authentication(
 ) -> None:
     response = client.get(f"{API}/orders/{uuid.uuid4()}/refund-requests")
     assert response.status_code == 401
+
+
+def withdraw_url(order_id: str, request_id: str) -> str:
+    return f"{API}/orders/{order_id}/refund-requests/{request_id}/withdraw"
+
+
+def request_refund(
+    client: TestClient,
+    db: Session,
+    headers: dict[str, str],
+    order_id: str,
+    *,
+    reason: str | None = None,
+) -> dict[str, Any]:
+    response = client.post(
+        f"{API}/orders/{order_id}/refund-requests",
+        headers=headers,
+        json={"reason": reason},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_withdrawing_restores_the_previous_status(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid")
+    request = request_refund(client, db, superuser_token_headers, order_id)
+
+    response = client.post(
+        withdraw_url(order_id, request["id"]), headers=superuser_token_headers
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "withdrawn"
+
+    db.expire_all()
+    order = db.get(Order, uuid.UUID(order_id))
+    assert order is not None and order.status == "paid"
+    events = [
+        event
+        for event in db.exec(
+            select(OutboxEvent).where(col(OutboxEvent.entity_id) == uuid.UUID(order_id))
+        ).all()
+        if event.event_type == "refund_withdrawn"
+    ]
+    assert len(events) == 1
+    assert events[0].payload is not None
+    assert events[0].payload["previous_status"] == "paid"
+    audits = [
+        row
+        for row in db.exec(
+            select(AuditLog).where(col(AuditLog.entity_id) == uuid.UUID(order_id))
+        ).all()
+        if row.action == "refund_withdrawn"
+    ]
+    assert len(audits) == 1
+
+
+def test_only_an_under_review_request_can_be_withdrawn(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid")
+    request = request_refund(client, db, superuser_token_headers, order_id)
+    approved = client.post(
+        f"{API}/admin/refund-requests/{request['id']}/reject",
+        headers=superuser_token_headers,
+        json={"reason": "Outside the window."},
+    )
+    assert approved.status_code == 200, approved.text
+
+    response = client.post(
+        withdraw_url(order_id, request["id"]), headers=superuser_token_headers
+    )
+
+    assert response.status_code == 409, response.text
+
+
+def test_withdrawing_twice_is_a_conflict(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid")
+    request = request_refund(client, db, superuser_token_headers, order_id)
+    first = client.post(
+        withdraw_url(order_id, request["id"]), headers=superuser_token_headers
+    )
+    assert first.status_code == 200, first.text
+
+    second = client.post(
+        withdraw_url(order_id, request["id"]), headers=superuser_token_headers
+    )
+
+    assert second.status_code == 409, second.text
+
+
+def test_another_user_cannot_withdraw(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    normal_user_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid")
+    request = request_refund(client, db, superuser_token_headers, order_id)
+
+    response = client.post(
+        withdraw_url(order_id, request["id"]),
+        headers=normal_user_token_headers,
+    )
+
+    assert response.status_code == 404, response.text
+    db.expire_all()
+    order = db.get(Order, uuid.UUID(order_id))
+    assert order is not None and order.status == "refund_requested"
+
+
+def test_the_cap_allows_two_requests_and_refuses_the_third(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    shop: dict[str, Any],
+) -> None:
+    placed = place_order(client, superuser_token_headers, shop["product"].id)
+    order_id = placed["order"]["id"]
+    set_status(db, order_id, "paid")
+
+    first = request_refund(client, db, superuser_token_headers, order_id)
+    rejected = client.post(
+        f"{API}/admin/refund-requests/{first['id']}/reject",
+        headers=superuser_token_headers,
+        json={"reason": "Outside the window."},
+    )
+    assert rejected.status_code == 200, rejected.text
+
+    second = request_refund(client, db, superuser_token_headers, order_id)
+    withdrawn = client.post(
+        withdraw_url(order_id, second["id"]), headers=superuser_token_headers
+    )
+    assert withdrawn.status_code == 200, withdrawn.text
+
+    third = client.post(
+        f"{API}/orders/{order_id}/refund-requests",
+        headers=superuser_token_headers,
+        json={},
+    )
+
+    assert third.status_code == 409, third.text
+    assert "two refund requests" in third.json()["detail"].lower()
