@@ -8,6 +8,10 @@ increments carry to the shop, which do not, and what each becomes here.
 It exists so that the course sequence drives the assistant work, and so that no one quietly invents a plan that
 drifts from what the course teaches.
 
+> **Status (2026-12-03): paused, course first.** The shop is complete and CI is green. The assistant has not
+> been started. The decision is to work through UnderCover on the course first, and return to this plan with
+> that experience. Nothing here is blocking; the shop will not drift while it waits.
+
 **Companion documents:** [`AI-SUPPORT-PLAN.md`](AI-SUPPORT-PLAN.md) is our plan; this file is the translation
 layer against the course. [`SHOP-PLAN.md`](SHOP-PLAN.md) is the shop the assistant will serve.
 
