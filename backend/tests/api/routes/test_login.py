@@ -49,19 +49,20 @@ def test_use_access_token(
 def test_recovery_password(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
-    with (
-        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
-        patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
-    ):
-        email = "test@example.com"
+    # Post the address the authenticated user actually has, and stub the send:
+    # the contract under test is the enumeration-safe response plus a single
+    # attempt, not whether an SMTP server is reachable in this environment.
+    email = settings.EMAIL_TEST_USER
+    with patch("app.api.routes.login.send_email") as send:
         r = client.post(
             f"{settings.API_V1_STR}/password-recovery/{email}",
             headers=normal_user_token_headers,
         )
-        assert r.status_code == 200
-        assert r.json() == {
-            "message": "If that email is registered, we sent a password recovery link"
-        }
+    assert r.status_code == 200
+    assert r.json() == {
+        "message": "If that email is registered, we sent a password recovery link"
+    }
+    assert send.call_count == 1
 
 
 def test_recovery_password_user_not_exits(
