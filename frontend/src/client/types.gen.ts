@@ -684,6 +684,10 @@ export type OrderDetailPublic = {
  */
 export type OrderItemPublic = {
     /**
+     * Id
+     */
+    id: string;
+    /**
      * Product Id
      */
     product_id: string;
@@ -947,6 +951,66 @@ export type ProductCreate = {
 };
 
 /**
+ * ProductDetailPublic
+ *
+ * The product page view: the shared fields plus the review aggregate.
+ *
+ * The list keeps plain ``ProductPublic`` on purpose: the aggregate is computed
+ * for one product at a time, and a shared model would either 500 the list or
+ * silently report zero reviews there.
+ */
+export type ProductDetailPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Price Cents
+     */
+    price_cents: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Stock Qty
+     */
+    stock_qty: number;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
+     * Category Id
+     */
+    category_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Rating Average
+     */
+    rating_average?: number | null;
+    /**
+     * Review Count
+     */
+    review_count?: number;
+};
+
+/**
  * ProductPublic
  *
  * An active product as exposed by the public catalogue.
@@ -1143,6 +1207,108 @@ export type RefundRequestPublic = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * ReviewCreate
+ */
+export type ReviewCreate = {
+    /**
+     * Order Item Id
+     */
+    order_item_id: string;
+    /**
+     * Rating
+     */
+    rating: number;
+    /**
+     * Body
+     */
+    body: string;
+};
+
+/**
+ * ReviewModeration
+ */
+export type ReviewModeration = {
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
+ * ReviewPublic
+ */
+export type ReviewPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Order Item Id
+     */
+    order_item_id: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Rating
+     */
+    rating: number;
+    /**
+     * Body
+     */
+    body: string;
+    /**
+     * Author Name
+     */
+    author_name: string;
+    /**
+     * Hidden At
+     */
+    hidden_at?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * ReviewUpdate
+ */
+export type ReviewUpdate = {
+    /**
+     * Rating
+     */
+    rating?: number | null;
+    /**
+     * Body
+     */
+    body?: string | null;
+};
+
+/**
+ * ReviewsPublic
+ */
+export type ReviewsPublic = {
+    /**
+     * Data
+     */
+    data: Array<ReviewPublic>;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Rating Average
+     */
+    rating_average?: number | null;
 };
 
 /**
@@ -2116,10 +2282,53 @@ export type catalogReadProductResponses = {
     /**
      * Successful Response
      */
-    200: ProductPublic;
+    200: ProductDetailPublic;
 };
 
 export type catalogReadProductResponse = catalogReadProductResponses[keyof catalogReadProductResponses];
+
+export type catalogReadProductReviewsData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: {
+        /**
+         * Skip
+         *
+         * Rows to skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         *
+         * Rows to return
+         */
+        limit?: number;
+    };
+    url: '/api/v1/products/{slug}/reviews';
+};
+
+export type catalogReadProductReviewsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogReadProductReviewsError = catalogReadProductReviewsErrors[keyof catalogReadProductReviewsErrors];
+
+export type catalogReadProductReviewsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReviewsPublic;
+};
+
+export type catalogReadProductReviewsResponse = catalogReadProductReviewsResponses[keyof catalogReadProductReviewsResponses];
 
 export type adminCatalogCreateCategoryData = {
     body: CategoryCreate;
@@ -2596,6 +2805,139 @@ export type adminRefundsRejectResponses = {
 };
 
 export type adminRefundsRejectResponse = adminRefundsRejectResponses[keyof adminRefundsRejectResponses];
+
+export type adminReviewsHideReviewData = {
+    body: ReviewModeration;
+    path: {
+        /**
+         * Review Id
+         */
+        review_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/reviews/{review_id}/hide';
+};
+
+export type adminReviewsHideReviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminReviewsHideReviewError = adminReviewsHideReviewErrors[keyof adminReviewsHideReviewErrors];
+
+export type adminReviewsHideReviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReviewPublic;
+};
+
+export type adminReviewsHideReviewResponse = adminReviewsHideReviewResponses[keyof adminReviewsHideReviewResponses];
+
+export type adminReviewsUnhideReviewData = {
+    body?: never;
+    path: {
+        /**
+         * Review Id
+         */
+        review_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/reviews/{review_id}/unhide';
+};
+
+export type adminReviewsUnhideReviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type adminReviewsUnhideReviewError = adminReviewsUnhideReviewErrors[keyof adminReviewsUnhideReviewErrors];
+
+export type adminReviewsUnhideReviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReviewPublic;
+};
+
+export type adminReviewsUnhideReviewResponse = adminReviewsUnhideReviewResponses[keyof adminReviewsUnhideReviewResponses];
+
+export type reviewsCreateReviewData = {
+    body: ReviewCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/reviews';
+};
+
+export type reviewsCreateReviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reviewsCreateReviewError = reviewsCreateReviewErrors[keyof reviewsCreateReviewErrors];
+
+export type reviewsCreateReviewResponses = {
+    /**
+     * Successful Response
+     */
+    201: ReviewPublic;
+};
+
+export type reviewsCreateReviewResponse = reviewsCreateReviewResponses[keyof reviewsCreateReviewResponses];
+
+export type reviewsEditReviewData = {
+    body: ReviewUpdate;
+    path: {
+        /**
+         * Review Id
+         */
+        review_id: string;
+    };
+    query?: never;
+    url: '/api/v1/reviews/{review_id}';
+};
+
+export type reviewsEditReviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reviewsEditReviewError = reviewsEditReviewErrors[keyof reviewsEditReviewErrors];
+
+export type reviewsEditReviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReviewPublic;
+};
+
+export type reviewsEditReviewResponse = reviewsEditReviewResponses[keyof reviewsEditReviewResponses];
+
+export type reviewsReadMyReviewsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/reviews/mine';
+};
+
+export type reviewsReadMyReviewsResponses = {
+    /**
+     * Response Reviews-Read My Reviews
+     *
+     * Successful Response
+     */
+    200: Array<ReviewPublic>;
+};
+
+export type reviewsReadMyReviewsResponse = reviewsReadMyReviewsResponses[keyof reviewsReadMyReviewsResponses];
 
 export type adminEventsListAuditData = {
     body?: never;

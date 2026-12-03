@@ -9,6 +9,8 @@ import {
   formatPriceCents,
   stockLabel,
 } from "@/components/Storefront/ProductCard"
+import RatingSummary from "@/components/Storefront/RatingSummary"
+import ReviewList from "@/components/Storefront/ReviewList"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { LoadingButton } from "@/components/ui/loading-button"
@@ -65,6 +67,18 @@ function ProductDetail() {
     queryKey: ["product", slug],
     queryFn: async () =>
       (await CatalogService.readProduct({ path: { slug } })).data,
+    retry: false,
+  })
+
+  const reviewsQuery = useQuery({
+    queryKey: ["product-reviews", slug],
+    queryFn: async () =>
+      (
+        await CatalogService.readProductReviews({
+          path: { slug },
+          query: { skip: 0, limit: 20 },
+        })
+      ).data,
     retry: false,
   })
 
@@ -156,6 +170,12 @@ function ProductDetail() {
                   <p className="text-2xl font-semibold">
                     {formatPriceCents(product.price_cents)}
                   </p>
+                  {product.rating_average !== undefined ? (
+                    <RatingSummary
+                      average={product.rating_average}
+                      count={product.review_count ?? 0}
+                    />
+                  ) : null}
                   {stock ? (
                     <Badge variant={stock.variant}>{stock.label}</Badge>
                   ) : null}
@@ -252,6 +272,16 @@ function ProductDetail() {
               </div>
             </div>
           ) : null}
+
+          <section
+            aria-label="Reviews"
+            className="flex flex-col gap-4 border-t pt-6"
+          >
+            <h2 className="text-xl font-semibold">Reviews</h2>
+            {reviewsQuery.isPending ? null : (
+              <ReviewList reviews={reviewsQuery.data?.data ?? []} />
+            )}
+          </section>
         </QueryState>
       )}
     </div>

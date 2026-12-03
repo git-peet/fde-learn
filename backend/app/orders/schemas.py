@@ -28,6 +28,7 @@ class ShippingAddressPublic(SQLModel):
 
 
 class OrderItemPublic(SQLModel):
+    id: uuid.UUID
     product_id: uuid.UUID
     name: str
     unit_price_cents: int

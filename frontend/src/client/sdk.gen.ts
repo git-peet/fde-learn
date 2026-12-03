@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { addressesCreateAddressData, addressesCreateAddressErrors, addressesCreateAddressResponses, addressesDeleteAddressData, addressesDeleteAddressErrors, addressesDeleteAddressResponses, addressesReadAddressesData, addressesReadAddressesResponses, addressesUpdateAddressData, addressesUpdateAddressErrors, addressesUpdateAddressResponses, adminCatalogAdjustProductStockData, adminCatalogAdjustProductStockErrors, adminCatalogAdjustProductStockResponses, adminCatalogCreateCategoryData, adminCatalogCreateCategoryErrors, adminCatalogCreateCategoryResponses, adminCatalogCreateProductData, adminCatalogCreateProductErrors, adminCatalogCreateProductResponses, adminCatalogDeleteCategoryData, adminCatalogDeleteCategoryErrors, adminCatalogDeleteCategoryResponses, adminCatalogDeleteProductData, adminCatalogDeleteProductErrors, adminCatalogDeleteProductResponses, adminCatalogReadProductsAdminData, adminCatalogReadProductsAdminErrors, adminCatalogReadProductsAdminResponses, adminCatalogUpdateCategoryData, adminCatalogUpdateCategoryErrors, adminCatalogUpdateCategoryResponses, adminCatalogUpdateProductData, adminCatalogUpdateProductErrors, adminCatalogUpdateProductResponses, adminEventsListAuditData, adminEventsListAuditErrors, adminEventsListAuditResponses, adminEventsListEventsData, adminEventsListEventsErrors, adminEventsListEventsResponses, adminOrdersCancelData, adminOrdersCancelErrors, adminOrdersCancelResponses, adminOrdersDeliverData, adminOrdersDeliverErrors, adminOrdersDeliverResponses, adminOrdersListOrdersData, adminOrdersListOrdersErrors, adminOrdersListOrdersResponses, adminOrdersShipData, adminOrdersShipErrors, adminOrdersShipResponses, adminRefundsApproveData, adminRefundsApproveErrors, adminRefundsApproveResponses, adminRefundsListRefundRequestsData, adminRefundsListRefundRequestsErrors, adminRefundsListRefundRequestsResponses, adminRefundsRejectData, adminRefundsRejectErrors, adminRefundsRejectResponses, cartAddCartItemData, cartAddCartItemErrors, cartAddCartItemResponses, cartApplyCouponData, cartApplyCouponErrors, cartApplyCouponResponses, cartDeleteCartItemData, cartDeleteCartItemErrors, cartDeleteCartItemResponses, cartReadCartData, cartReadCartResponses, cartRemoveCouponData, cartRemoveCouponResponses, cartUpdateCartItemData, cartUpdateCartItemErrors, cartUpdateCartItemResponses, catalogReadCategoriesData, catalogReadCategoriesResponses, catalogReadProductData, catalogReadProductErrors, catalogReadProductResponses, catalogReadProductsData, catalogReadProductsErrors, catalogReadProductsResponses, checkoutCheckoutData, checkoutCheckoutErrors, checkoutCheckoutResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, ordersCancelMyOrderData, ordersCancelMyOrderErrors, ordersCancelMyOrderResponses, ordersReadOrderData, ordersReadOrderErrors, ordersReadOrderResponses, ordersReadOrdersData, ordersReadOrdersErrors, ordersReadOrdersResponses, ordersReadRefundRequestsData, ordersReadRefundRequestsErrors, ordersReadRefundRequestsResponses, ordersRequestRefundData, ordersRequestRefundErrors, ordersRequestRefundResponses, ordersWithdrawRefundRequestData, ordersWithdrawRefundRequestErrors, ordersWithdrawRefundRequestResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, webhooksPaymentsWebhookData, webhooksPaymentsWebhookErrors, webhooksPaymentsWebhookResponses } from './types.gen';
+import type { addressesCreateAddressData, addressesCreateAddressErrors, addressesCreateAddressResponses, addressesDeleteAddressData, addressesDeleteAddressErrors, addressesDeleteAddressResponses, addressesReadAddressesData, addressesReadAddressesResponses, addressesUpdateAddressData, addressesUpdateAddressErrors, addressesUpdateAddressResponses, adminCatalogAdjustProductStockData, adminCatalogAdjustProductStockErrors, adminCatalogAdjustProductStockResponses, adminCatalogCreateCategoryData, adminCatalogCreateCategoryErrors, adminCatalogCreateCategoryResponses, adminCatalogCreateProductData, adminCatalogCreateProductErrors, adminCatalogCreateProductResponses, adminCatalogDeleteCategoryData, adminCatalogDeleteCategoryErrors, adminCatalogDeleteCategoryResponses, adminCatalogDeleteProductData, adminCatalogDeleteProductErrors, adminCatalogDeleteProductResponses, adminCatalogReadProductsAdminData, adminCatalogReadProductsAdminErrors, adminCatalogReadProductsAdminResponses, adminCatalogUpdateCategoryData, adminCatalogUpdateCategoryErrors, adminCatalogUpdateCategoryResponses, adminCatalogUpdateProductData, adminCatalogUpdateProductErrors, adminCatalogUpdateProductResponses, adminEventsListAuditData, adminEventsListAuditErrors, adminEventsListAuditResponses, adminEventsListEventsData, adminEventsListEventsErrors, adminEventsListEventsResponses, adminOrdersCancelData, adminOrdersCancelErrors, adminOrdersCancelResponses, adminOrdersDeliverData, adminOrdersDeliverErrors, adminOrdersDeliverResponses, adminOrdersListOrdersData, adminOrdersListOrdersErrors, adminOrdersListOrdersResponses, adminOrdersShipData, adminOrdersShipErrors, adminOrdersShipResponses, adminRefundsApproveData, adminRefundsApproveErrors, adminRefundsApproveResponses, adminRefundsListRefundRequestsData, adminRefundsListRefundRequestsErrors, adminRefundsListRefundRequestsResponses, adminRefundsRejectData, adminRefundsRejectErrors, adminRefundsRejectResponses, adminReviewsHideReviewData, adminReviewsHideReviewErrors, adminReviewsHideReviewResponses, adminReviewsUnhideReviewData, adminReviewsUnhideReviewErrors, adminReviewsUnhideReviewResponses, cartAddCartItemData, cartAddCartItemErrors, cartAddCartItemResponses, cartApplyCouponData, cartApplyCouponErrors, cartApplyCouponResponses, cartDeleteCartItemData, cartDeleteCartItemErrors, cartDeleteCartItemResponses, cartReadCartData, cartReadCartResponses, cartRemoveCouponData, cartRemoveCouponResponses, cartUpdateCartItemData, cartUpdateCartItemErrors, cartUpdateCartItemResponses, catalogReadCategoriesData, catalogReadCategoriesResponses, catalogReadProductData, catalogReadProductErrors, catalogReadProductResponses, catalogReadProductReviewsData, catalogReadProductReviewsErrors, catalogReadProductReviewsResponses, catalogReadProductsData, catalogReadProductsErrors, catalogReadProductsResponses, checkoutCheckoutData, checkoutCheckoutErrors, checkoutCheckoutResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, ordersCancelMyOrderData, ordersCancelMyOrderErrors, ordersCancelMyOrderResponses, ordersReadOrderData, ordersReadOrderErrors, ordersReadOrderResponses, ordersReadOrdersData, ordersReadOrdersErrors, ordersReadOrdersResponses, ordersReadRefundRequestsData, ordersReadRefundRequestsErrors, ordersReadRefundRequestsResponses, ordersRequestRefundData, ordersRequestRefundErrors, ordersRequestRefundResponses, ordersWithdrawRefundRequestData, ordersWithdrawRefundRequestErrors, ordersWithdrawRefundRequestResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, reviewsCreateReviewData, reviewsCreateReviewErrors, reviewsCreateReviewResponses, reviewsEditReviewData, reviewsEditReviewErrors, reviewsEditReviewResponses, reviewsReadMyReviewsData, reviewsReadMyReviewsResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, webhooksPaymentsWebhookData, webhooksPaymentsWebhookErrors, webhooksPaymentsWebhookResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -403,6 +403,19 @@ export class CatalogService {
             ...options
         });
     }
+    
+    /**
+     * Read Product Reviews
+     *
+     * Visible reviews for one product, newest first, plus the aggregate.
+     */
+    public static readProductReviews<ThrowOnError extends boolean = true>(options: Options<catalogReadProductReviewsData, ThrowOnError>) {
+        return (options.client ?? client).get<catalogReadProductReviewsResponses, catalogReadProductReviewsErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/products/{slug}/reviews',
+            ...options
+        });
+    }
 }
 
 export class AdminCatalogService {
@@ -649,6 +662,92 @@ export class AdminRefundsService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+}
+
+export class AdminReviewsService {
+    /**
+     * Hide Review
+     *
+     * Hide a review with a recorded reason; the row survives.
+     */
+    public static reviewsHideReview<ThrowOnError extends boolean = true>(options: Options<adminReviewsHideReviewData, ThrowOnError>) {
+        return (options.client ?? client).patch<adminReviewsHideReviewResponses, adminReviewsHideReviewErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/reviews/{review_id}/hide',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Unhide Review
+     *
+     * Restore a hidden review to the public list and the aggregate.
+     */
+    public static reviewsUnhideReview<ThrowOnError extends boolean = true>(options: Options<adminReviewsUnhideReviewData, ThrowOnError>) {
+        return (options.client ?? client).patch<adminReviewsUnhideReviewResponses, adminReviewsUnhideReviewErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/admin/reviews/{review_id}/unhide',
+            ...options
+        });
+    }
+}
+
+export class ReviewsService {
+    /**
+     * Create Review
+     *
+     * Review one of the caller's delivered purchases.
+     */
+    public static createReview<ThrowOnError extends boolean = true>(options: Options<reviewsCreateReviewData, ThrowOnError>) {
+        return (options.client ?? client).post<reviewsCreateReviewResponses, reviewsCreateReviewErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reviews',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Edit Review
+     *
+     * Edit the caller's own review; a hidden review stays hidden.
+     */
+    public static editReview<ThrowOnError extends boolean = true>(options: Options<reviewsEditReviewData, ThrowOnError>) {
+        return (options.client ?? client).patch<reviewsEditReviewResponses, reviewsEditReviewErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reviews/{review_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read My Reviews
+     *
+     * The caller's reviews, newest first, each carrying its order item.
+     */
+    public static readMyReviews<ThrowOnError extends boolean = true>(options?: Options<reviewsReadMyReviewsData, ThrowOnError>) {
+        return (options?.client ?? client).get<reviewsReadMyReviewsResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reviews/mine',
+            ...options
         });
     }
 }

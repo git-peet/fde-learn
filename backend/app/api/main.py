@@ -6,6 +6,7 @@ from app.api.routes import (
     admin_events,
     admin_orders,
     admin_refunds,
+    admin_reviews,
     cart,
     catalog,
     checkout,
@@ -13,6 +14,7 @@ from app.api.routes import (
     login,
     orders,
     private,
+    reviews,
     users,
     utils,
     webhooks,
@@ -28,6 +30,8 @@ api_router.include_router(catalog.router)
 api_router.include_router(admin_catalog.router)
 api_router.include_router(admin_orders.router)
 api_router.include_router(admin_refunds.router)
+api_router.include_router(admin_reviews.router)
+api_router.include_router(reviews.router)
 api_router.include_router(admin_events.router)
 api_router.include_router(addresses.router)
 api_router.include_router(cart.router)

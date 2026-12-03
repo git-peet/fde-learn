@@ -20,9 +20,12 @@ from app.catalog.models import Category, Product
 from app.catalog.schemas import (
     CategoriesPublic,
     CategoryPublic,
+    ProductDetailPublic,
     ProductPublic,
     ProductsPublic,
 )
+from app.reviews import service as review_service
+from app.reviews.schemas import ReviewsPublic
 
 router = APIRouter(tags=["catalog"])
 
@@ -137,7 +140,7 @@ def read_products(
     )
 
 
-@router.get("/products/{slug}", response_model=ProductPublic)
+@router.get("/products/{slug}", response_model=ProductDetailPublic)
 def read_product(session: SessionDep, slug: str) -> Any:
     """Return one active product by slug; inactive or missing both 404."""
     product = session.exec(
@@ -147,4 +150,32 @@ def read_product(session: SessionDep, slug: str) -> Any:
     ).first()
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
-    return product
+    average, count = review_service.rating_summary(session, product_id=product.id)
+    return ProductDetailPublic(
+        **ProductPublic.model_validate(product).model_dump(),
+        rating_average=average,
+        review_count=count,
+    )
+
+
+@router.get("/products/{slug}/reviews", response_model=ReviewsPublic)
+def read_product_reviews(
+    session: SessionDep,
+    slug: str,
+    skip: SkipParam = 0,
+    limit: LimitParam = 20,
+) -> Any:
+    """Visible reviews for one product, newest first, plus the aggregate."""
+    product = session.exec(
+        select(Product).where(
+            col(Product.slug) == slug, col(Product.is_active).is_(True)
+        )
+    ).first()
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    average, count = review_service.rating_summary(session, product_id=product.id)
+    rows = review_service.visible_reviews(
+        session, product_id=product.id, skip=skip, limit=limit
+    )
+    return ReviewsPublic(data=rows, count=count, rating_average=average)

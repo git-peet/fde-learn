@@ -44,6 +44,18 @@ class ProductPublic(SQLModel):
     created_at: datetime
 
 
+class ProductDetailPublic(ProductPublic):
+    """The product page view: the shared fields plus the review aggregate.
+
+    The list keeps plain ``ProductPublic`` on purpose: the aggregate is computed
+    for one product at a time, and a shared model would either 500 the list or
+    silently report zero reviews there.
+    """
+
+    rating_average: float | None = None
+    review_count: int = 0
+
+
 class ProductsPublic(SQLModel):
     data: list[ProductPublic]
     count: int

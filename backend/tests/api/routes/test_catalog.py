@@ -11,6 +11,8 @@ from sqlmodel import Session, col, delete
 from app.catalog.models import Category, Product
 from app.core.config import settings
 
+API = settings.API_V1_STR
+
 PUBLIC_PRODUCT_FIELDS = {
     "id",
     "name",
@@ -41,9 +43,7 @@ def catalog(db: Session) -> Generator[dict[str, Any]]:
     coffee = Category(name="Coffee beans", slug=f"coffee-{suffix}")
     db.add(coffee)
     db.flush()
-    espresso = Category(
-        name="Espresso", slug=f"espresso-{suffix}", parent_id=coffee.id
-    )
+    espresso = Category(name="Espresso", slug=f"espresso-{suffix}", parent_id=coffee.id)
     brewers = Category(name="Brewers", slug=f"brewers-{suffix}")
     db.add_all([espresso, brewers])
     db.flush()
@@ -180,9 +180,7 @@ def test_unknown_category_returns_an_empty_page(client: TestClient) -> None:
 
 
 def test_price_range_is_inclusive(client: TestClient, catalog: dict[str, Any]) -> None:
-    content = _products(
-        client, min_price_cents=1000, max_price_cents=1890, limit=100
-    )
+    content = _products(client, min_price_cents=1000, max_price_cents=1890, limit=100)
 
     assert set(_slugs(content)) == {catalog["guji"].slug, catalog["blend"].slug}
     assert content["count"] == 2
@@ -248,9 +246,7 @@ def test_text_search_is_case_insensitive_across_name_and_description(
 
 
 @pytest.mark.parametrize("term", ["%", "_", "%%"])
-def test_text_search_escapes_like_metacharacters(
-    client: TestClient, term: str
-) -> None:
+def test_text_search_escapes_like_metacharacters(client: TestClient, term: str) -> None:
     content = _products(client, q=term, limit=100)
 
     assert content["data"] == []
@@ -293,9 +289,7 @@ def test_sort_newest_is_the_default(client: TestClient) -> None:
     assert created == sorted(created, reverse=True)
 
 
-@pytest.mark.parametrize(
-    "sort", ["newest", "price_asc", "price_desc", "name_asc"]
-)
+@pytest.mark.parametrize("sort", ["newest", "price_asc", "price_desc", "name_asc"])
 def test_sorts_are_deterministic(client: TestClient, sort: str) -> None:
     first = _products(client, sort=sort, limit=100)
     second = _products(client, sort=sort, limit=100)
@@ -343,19 +337,18 @@ def test_pagination_bounds_are_rejected(
     assert response.status_code == 422
 
 
-def test_product_detail_by_slug(
-    client: TestClient, catalog: dict[str, Any]
-) -> None:
-    response = client.get(
-        f"{settings.API_V1_STR}/products/{catalog['guji'].slug}"
-    )
+def test_product_detail_by_slug(client: TestClient, catalog: dict[str, Any]) -> None:
+    response = client.get(f"{settings.API_V1_STR}/products/{catalog['guji'].slug}")
 
     assert response.status_code == 200
     content = response.json()
     assert content["slug"] == catalog["guji"].slug
     assert content["price_cents"] == 1890
     assert content["currency"] == "EUR"
-    assert set(content) == PUBLIC_PRODUCT_FIELDS
+    assert set(content) == PUBLIC_PRODUCT_FIELDS | {
+        "rating_average",
+        "review_count",
+    }
 
 
 def test_product_detail_unknown_slug_returns_404(client: TestClient) -> None:
@@ -367,8 +360,25 @@ def test_product_detail_unknown_slug_returns_404(client: TestClient) -> None:
 def test_inactive_product_slug_returns_404(
     client: TestClient, catalog: dict[str, Any]
 ) -> None:
-    response = client.get(
-        f"{settings.API_V1_STR}/products/{catalog['retired'].slug}"
-    )
+    response = client.get(f"{settings.API_V1_STR}/products/{catalog['retired'].slug}")
 
     assert response.status_code == 404
+
+
+def test_the_product_list_keeps_its_contract_while_the_detail_carries_reviews(
+    client: TestClient, db: Session, catalog: dict[str, Any]
+) -> None:
+    """The list uses ProductPublic; only the detail may claim review numbers."""
+    listed = client.get(f"{API}/products")
+    assert listed.status_code == 200, listed.text
+    rows = listed.json()["data"]
+    assert rows, "the fixture creates products"
+    # The list contract must not pretend every product has zero reviews.
+    assert all("review_count" not in row for row in rows)
+    assert all("rating_average" not in row for row in rows)
+
+    detail = client.get(f"{API}/products/{catalog['guji'].slug}")
+    assert detail.status_code == 200, detail.text
+    body = detail.json()
+    assert body["review_count"] == 0
+    assert body["rating_average"] is None

@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
-import { OrdersService } from "@/client"
+import { OrdersService, ReviewsService } from "@/client"
 import { QueryState } from "@/components/Common/QueryState"
 import CancelOrderButton from "@/components/Storefront/CancelOrderButton"
 import OrderStatusBadge from "@/components/Storefront/OrderStatusBadge"
 import OrderTimeline from "@/components/Storefront/OrderTimeline"
 import { formatPriceCents } from "@/components/Storefront/ProductCard"
 import RefundPanel from "@/components/Storefront/RefundPanel"
+import ReviewForm from "@/components/Storefront/ReviewForm"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -55,6 +56,11 @@ function OrderDetail() {
       ).data,
     enabled: orderQuery.isSuccess,
   })
+  const myReviewsQuery = useQuery({
+    queryKey: ["reviews", "mine"],
+    queryFn: async () => (await ReviewsService.readMyReviews()).data,
+    enabled: orderQuery.isSuccess && order?.status === "delivered",
+  })
   const requests = refundsQuery.data ?? []
   const latestRequest = requests[0]
   const requestedAt =
@@ -101,6 +107,27 @@ function OrderDetail() {
                     </TableBody>
                   </Table>
                 </div>
+
+                {order.status === "delivered" ? (
+                  <section
+                    aria-label="Your reviews"
+                    className="flex flex-col gap-4 rounded-lg border p-4"
+                  >
+                    <h2 className="text-lg font-semibold">Your reviews</h2>
+                    {order.items.map((item) => (
+                      <div key={item.id} className="flex flex-col gap-2">
+                        <p className="text-sm font-medium">{item.name}</p>
+                        <ReviewForm
+                          orderItemId={item.id}
+                          productId={item.product_id}
+                          existing={myReviewsQuery.data?.find(
+                            (review) => review.order_item_id === item.id,
+                          )}
+                        />
+                      </div>
+                    ))}
+                  </section>
+                ) : null}
 
                 <section
                   aria-label="Order details meta"

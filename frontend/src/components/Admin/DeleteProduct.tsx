@@ -69,8 +69,8 @@ const DeleteProduct = ({ product }: DeleteProductProps) => {
         <DialogHeader>
           <DialogTitle>Delete {product.name}?</DialogTitle>
           <DialogDescription>
-            Deletion is only possible for a product that no order or stock
-            history refers to.
+            Deletion is only possible for a product that no order, stock history
+            or review refers to.
           </DialogDescription>
         </DialogHeader>
 
@@ -78,8 +78,9 @@ const DeleteProduct = ({ product }: DeleteProductProps) => {
           <Alert variant="destructive">
             <AlertTitle>This product cannot be deleted</AlertTitle>
             <AlertDescription>
-              Orders or stock history still refer to it. Deactivate it instead:
-              it disappears from the storefront and stays in this table.
+              Orders, stock history or a review still refer to it. Deactivate it
+              instead: it disappears from the storefront and stays in this
+              table.
             </AlertDescription>
           </Alert>
         ) : null}
