@@ -361,6 +361,25 @@ reject with reason, retry. No customer-facing provider details.
 
 **Acceptance:** browser tests for approval, rejection, provider failure and retry; authorization enforced.
 
+### P4.7 — Give admins full product control in the UI
+
+**Learning outcomes:** why an API that supports partial updates is not the same as a usable admin surface;
+optimistic vs pessimistic UI updates; why deactivation usually beats deletion in commerce.
+
+**Observed gap (2026-12-02, manual testing):** the admin products screen only offers create and adjust
+stock. `PUT /admin/products/{id}` accepts name, slug, description, price_cents, currency, stock_qty,
+is_active, image_url and category_id, and `DELETE` exists — so this is a **UI-only** gap, not a missing
+capability.
+
+**Scope:** an edit action per product (name, description, price, category, active flag, image URL) and a
+deactivate/reactivate toggle, plus delete where the product is unreferenced. Deletion of a referenced
+product must surface the existing 409 as a clear message suggesting deactivation instead. No backend
+change, no client regeneration unless the API turns out to lack a field.
+
+**Tests:** edit persists and the storefront reflects price and name; deactivated product disappears from
+public listings but stays in admin; delete of an unreferenced product succeeds; delete of a referenced
+product shows the guidance; 4 accepted `admin.spec.ts` failures stay untouched.
+
 **Phase 4 gate:** order lifecycle, audit/outbox and full refund saga work; learning review complete; human
 approves Phase 5. Reviews are implemented and gated in P5.1.
 
