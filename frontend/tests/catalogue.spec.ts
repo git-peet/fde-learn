@@ -132,3 +132,49 @@ test("the storefront does not scroll sideways at phone width", async ({
   )
   expect(overflows).toBe(false)
 })
+
+test("filtering from a later page returns to the first page", async ({
+  page,
+}) => {
+  await page.goto("/products?page=3")
+  await expect(page.getByText(/Page 3 of 3/)).toBeVisible()
+
+  await page.getByLabel("Category").click()
+  await page.getByRole("option", { name: "Grinders" }).click()
+
+  await expect(page).toHaveURL(/page=1/)
+  await expect(page.getByText(SEEDED_GRINDER).first()).toBeVisible()
+})
+
+test("a page deep link renders that page", async ({ page }) => {
+  await page.goto("/products?page=2")
+
+  await expect(page.getByText(/Page 2 of 3/)).toBeVisible()
+  await expect(page.getByText(/products$/).first()).toBeVisible()
+})
+
+test("the browser back button restores the previous page", async ({ page }) => {
+  await page.goto("/products")
+  await expect(page.getByText(/Page 1 of 3/)).toBeVisible()
+
+  await page.getByRole("button", { name: "Next" }).click()
+  await expect(page.getByText(/Page 2 of 3/)).toBeVisible()
+
+  await page.goBack()
+  await expect(page.getByText(/Page 1 of 3/)).toBeVisible()
+})
+
+test("an out-of-range page clamps to the last page", async ({ page }) => {
+  await page.goto("/products?page=99")
+
+  await expect(page.getByText(/Page 3 of 3/)).toBeVisible()
+  await expect(page).toHaveURL(/page=3/)
+  await expect(page.getByText(/No products match these filters/)).toHaveCount(0)
+})
+
+test("the page size can come from the URL", async ({ page }) => {
+  await page.goto("/products?pageSize=24")
+
+  await expect(page.getByText(/Page 1 of 2/)).toBeVisible()
+  await expect(page.getByLabel("Products per page")).toBeVisible()
+})

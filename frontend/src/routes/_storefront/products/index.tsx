@@ -1,13 +1,22 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { CatalogService, type ProductSort } from "@/client"
 import ProductFilters from "@/components/Storefront/ProductFilters"
 import ProductResults from "@/components/Storefront/ProductResults"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 
-const PAGE_SIZE = 12
+const PAGE_SIZES = [12, 24, 48]
+const DEFAULT_PAGE_SIZE = 12
 const SORT_VALUES: ProductSort[] = [
   "newest",
   "price_asc",
@@ -23,6 +32,7 @@ interface ProductSearch {
   q?: string
   sort: ProductSort
   page: number
+  pageSize?: number
 }
 
 function positiveInteger(value: unknown): number | undefined {
@@ -55,6 +65,9 @@ export const Route = createFileRoute("/_storefront/products/")({
         ? (sort as ProductSort)
         : "newest",
       page: positiveInteger(search.page) ?? 1,
+      pageSize: PAGE_SIZES.includes(positiveInteger(search.pageSize) ?? 0)
+        ? (positiveInteger(search.pageSize) as number)
+        : undefined,
     }
   },
   component: ProductList,
@@ -67,6 +80,21 @@ function ProductList() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const [searchTerm, setSearchTerm] = useState(search.q ?? "")
+  // Unknown until the grid reports the API count, so a deep link is not
+  // clamped to page one before the first response arrives.
+  const [pageCount, setPageCount] = useState<number | null>(null)
+  const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE
+
+  // Clamp a page that no longer exists (a stale deep link, or a catalogue that
+  // shrank) instead of rendering an empty grid with a nonsensical pager.
+  useEffect(() => {
+    if (pageCount !== null && search.page > pageCount) {
+      void navigate({
+        search: (previous) => ({ ...previous, page: pageCount }),
+        replace: true,
+      })
+    }
+  }, [navigate, pageCount, search.page])
 
   const categoriesQuery = useQuery({
     queryKey: ["categories"],
@@ -151,6 +179,33 @@ function ProductList() {
         />
       )}
 
+      <div className="flex items-center justify-end gap-2">
+        <Label htmlFor="catalogue-page-size" className="text-sm">
+          Per page
+        </Label>
+        <Select
+          value={String(pageSize)}
+          onValueChange={(value) => {
+            apply({ pageSize: Number(value), page: 1 })
+          }}
+        >
+          <SelectTrigger
+            id="catalogue-page-size"
+            className="h-8 w-[80px]"
+            aria-label="Products per page"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {PAGE_SIZES.map((size) => (
+              <SelectItem key={size} value={String(size)}>
+                {size}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       <ProductResults
         query={{
           category: search.category,
@@ -159,12 +214,13 @@ function ProductList() {
           in_stock: search.in_stock ? true : undefined,
           q: search.q,
           sort: search.sort,
-          skip: (search.page - 1) * PAGE_SIZE,
-          limit: PAGE_SIZE,
+          skip: (search.page - 1) * pageSize,
+          limit: pageSize,
         }}
         page={search.page}
-        pageSize={PAGE_SIZE}
+        pageSize={pageSize}
         onPageChange={(page) => apply({ page })}
+        onPageCountChange={setPageCount}
         emptyTitle={
           hasFilters ? "No products match these filters" : "No products yet"
         }
