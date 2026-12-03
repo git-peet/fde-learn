@@ -8,7 +8,6 @@ import OrderStatusBadge from "@/components/Storefront/OrderStatusBadge"
 import OrderTimeline from "@/components/Storefront/OrderTimeline"
 import { formatPriceCents } from "@/components/Storefront/ProductCard"
 import RefundPanel from "@/components/Storefront/RefundPanel"
-import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -23,6 +22,16 @@ export const Route = createFileRoute("/_storefront/orders/$id/")({
   component: OrderDetail,
   head: () => ({ meta: [{ title: "Order - Kade Koffie" }] }),
 })
+
+const STATE_MESSAGES: Record<string, string> = {
+  pending:
+    "Waiting for the payment to complete. Unpaid orders are cancelled automatically.",
+  paid: "Paid in full. The shop is preparing your order for shipping.",
+  shipped: "Your order has left the shop and is on its way.",
+  delivered: "The shop marked this order as delivered.",
+  cancelled: "This order was cancelled. Nothing further will be charged.",
+  refunded: "The order was refunded. The money is on its way back to you.",
+}
 
 function OrderDetail() {
   const { id } = Route.useParams()
@@ -108,9 +117,6 @@ function OrderDetail() {
                       aria-label="Refund notice"
                       className="flex flex-col gap-2 border-t pt-3"
                     >
-                      <Badge variant="secondary" className="self-start">
-                        Refund under review
-                      </Badge>
                       <p className="text-sm text-muted-foreground">
                         {requestedAt
                           ? `Requested ${new Date(requestedAt).toLocaleString()}. `
@@ -119,7 +125,11 @@ function OrderDetail() {
                         is still under review.
                       </p>
                     </section>
-                  ) : null}
+                  ) : (
+                    <p className="border-t pt-3 text-sm text-muted-foreground">
+                      {STATE_MESSAGES[order.status] ?? ""}
+                    </p>
+                  )}
 
                   {order.status === "pending" ? (
                     <div className="border-t pt-3">

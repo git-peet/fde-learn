@@ -267,11 +267,16 @@ test("a refund_requested order is signposted as under review", async ({
 
   await page.goto(`/orders/${orderId}`)
   // The notice owns its own card, before History, and carries the badge.
+  const meta = page.getByRole("region", {
+    name: "Order details meta",
+    exact: true,
+  })
+  // One badge only, in the Status row; the notice explains, never repeats.
+  await expect(meta.getByText("Refund under review")).toHaveCount(1)
   const notice = page.getByRole("region", {
     name: "Refund notice",
     exact: true,
   })
-  await expect(notice.getByText("Refund under review")).toBeVisible()
   await expect(
     notice.getByText(/Requested .*The shop is reviewing/),
   ).toBeVisible()
