@@ -1,0 +1,179 @@
+name: Shop CI
+
+# Runs exactly the checks the project relies on locally, cheapest first.
+#
+# Deliberately absent: `docker compose down -v`, `backend/scripts/test.sh`,
+# `backend/scripts/tests-start.sh` and `scripts/test-local.sh`. Those target the
+# application database or delete its volume; the runners below create and drop
+# their own disposable databases instead.
+#
+# The accepted browser failures are covered by scripts/baseline.json. The suite
+# step is allowed to exit non-zero and the checker owns the verdict, so the gate
+# is reachable; a new failure still fails the checker.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Non-secret placeholders. Compose interpolates every service, so these names
+  # must exist even though only db and mailpit are started. Nothing here is a
+  # credential for anything real.
+  PROJECT_NAME: "FastAPI-Learn CI"
+  SECRET_KEY: "ci-placeholder-secret-key-not-used-anywhere-real"
+  FIRST_SUPERUSER: "admin@example.com"
+  FIRST_SUPERUSER_PASSWORD: "ci-placeholder-password"
+  DATABASE_URL: "postgresql+psycopg://postgres:postgres@localhost:5432/app"
+  STACK_NAME: "fastapi-learn"
+  DOMAIN: "localhost"
+  POSTGRES_PASSWORD: "postgres"
+
+jobs:
+  lint-types:
+    name: Backend lint and types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "latest-known"
+      - run: uv sync
+        working-directory: backend
+      - run: uv run bash scripts/lint.sh
+        working-directory: backend
+
+  docs-honesty:
+    name: Documentation matches the baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+      - run: python3 scripts/check-baseline.py --self-check
+      - run: python3 scripts/check-baseline.py docs --readme README.md
+
+  frontend-checks:
+    name: Frontend types, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.12
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc -p tsconfig.json --noEmit
+        working-directory: frontend
+      - run: bunx biome check src tests
+        working-directory: frontend
+      # Builds into frontend/dist, like scripts/e2e-disposable.sh. The
+      # package's `build` script targets backend/app/frontend (the template's
+      # deploy convention), which this job should not write to.
+      - run: bunx vite build --outDir dist --emptyOutDir
+        working-directory: frontend
+        env:
+          VITE_API_URL: http://localhost:8100
+
+  backend-tests:
+    name: Backend tests (disposable database)
+    needs:
+      - lint-types
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "latest-known"
+      - run: uv sync
+        working-directory: backend
+      - name: Start PostgreSQL
+        run: docker compose up -d db --wait
+      - name: Run the isolated backend suite
+        run: |
+          set +e
+          bash backend/scripts/test-isolated.sh 2>&1 | tee backend-tests.log
+          status="${PIPESTATUS[0]}"
+          set -e
+          echo "test-isolated exit: ${status}"
+      - name: Gate the result against the baseline
+        run: python3 scripts/check-baseline.py backend --log backend-tests.log
+      - name: Upload the log on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: backend-tests-log
+          path: backend-tests.log
+          retention-days: 7
+
+  browser-e2e:
+    name: Browser suite (disposable stack)
+    needs:
+      - backend-tests
+      - frontend-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.12
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "latest-known"
+      - run: uv sync
+        working-directory: backend
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Start PostgreSQL and Mailpit
+        run: docker compose up -d db mailpit --wait
+      - name: Run the disposable browser suite
+        # The runner builds the frontend once and serves it with `vite preview`,
+        # exactly like local validation. The suite exits non-zero while the
+        # accepted failures exist; the checker below owns the verdict.
+        run: |
+          set +e
+          CI=true \
+          PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/baseline.json \
+          bash scripts/e2e-disposable.sh --reporter=json --workers=8 --retries=0
+          status=$?
+          set -e
+          echo "browser suite exit: ${status} (non-zero is expected while accepted failures exist)"
+          python3 scripts/check-baseline.py playwright --json frontend/test-results/baseline.json
+      - name: Upload the report and logs on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: browser-report
+          path: |
+            frontend/test-results
+            /tmp/e2e-backend.log
+            /tmp/e2e-frontend.log
+            /tmp/e2e-frontend-build.log
+          retention-days: 7

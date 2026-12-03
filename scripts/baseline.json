@@ -1,0 +1,58 @@
+{
+  "backend": {
+    "passed": 529,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "browser": {
+    "workers": 8,
+    "retries": 0,
+    "total_tests": 131,
+    "expected_passed": 127,
+    "test_files": {
+      "admin-events.spec.ts": 2,
+      "admin-orders.spec.ts": 3,
+      "admin-pagination.spec.ts": 6,
+      "admin-products.spec.ts": 8,
+      "admin-refunds.spec.ts": 2,
+      "admin.spec.ts": 12,
+      "auth.setup.ts": 1,
+      "cart.spec.ts": 9,
+      "catalogue.spec.ts": 15,
+      "checkout.spec.ts": 6,
+      "items.spec.ts": 9,
+      "login.spec.ts": 9,
+      "orders.spec.ts": 9,
+      "product-stock.spec.ts": 5,
+      "reset-password.spec.ts": 6,
+      "reviews.spec.ts": 3,
+      "shop-flow.spec.ts": 1,
+      "sign-up.spec.ts": 11,
+      "user-settings.spec.ts": 14
+    },
+    "accepted_failures": [
+      {
+        "file": "admin.spec.ts",
+        "line": 21,
+        "title": "Create a new user successfully"
+      },
+      {
+        "file": "admin.spec.ts",
+        "line": 45,
+        "title": "Create a superuser"
+      },
+      {
+        "file": "admin.spec.ts",
+        "line": 69,
+        "title": "Edit a user successfully"
+      },
+      {
+        "file": "admin.spec.ts",
+        "line": 99,
+        "title": "Delete a user successfully"
+      }
+    ]
+  },
+  "readme_markers": []
+}

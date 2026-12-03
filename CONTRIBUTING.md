@@ -2,6 +2,19 @@
 
 Thank you for your interest in contributing to the Full Stack FastAPI Template! 🙇
 
+## Project rules (read before running anything)
+
+This repository is a learning project built on the template, and it has two safe runners. Use them.
+
+- Backend tests: `bash backend/scripts/test-isolated.sh`. Never `backend/scripts/test.sh`,
+  `backend/scripts/tests-start.sh` or `scripts/test-local.sh`: they target the application database and the
+  last one runs `docker compose down -v`, which deletes the database volume.
+- Browser validation: `bash scripts/e2e-disposable.sh` on its disposable ports (8100/5273) and disposable
+  database. Never point it at the application database.
+- The README documents the current test baseline and `scripts/check-baseline.py` asserts it. Update
+  `scripts/baseline.json` and the README together when the numbers change deliberately; an accepted failure
+  that starts passing is a gate failure, not a silent pass.
+
 ## Discussions First
 
 For **big changes** (new features, architectural changes, significant refactoring), please start by opening a [GitHub Discussion](https://github.com/fastapi/full-stack-fastapi-template/discussions) first. This allows the community and maintainers to provide feedback on the approach before you invest significant time in implementation.
