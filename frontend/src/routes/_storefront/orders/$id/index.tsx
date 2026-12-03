@@ -42,10 +42,7 @@ function OrderDetail() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Order details</h1>
-        <p className="text-muted-foreground font-mono text-sm">{id}</p>
-      </div>
+      <h1 className="text-2xl font-semibold tracking-tight">Order details</h1>
 
       <QueryState
         isPending={orderQuery.isPending}
@@ -58,18 +55,6 @@ function OrderDetail() {
       >
         {order ? (
           <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center gap-3">
-              {order.status === "refund_requested" ? null : (
-                <OrderStatusBadge status={order.status} />
-              )}
-              <span className="text-sm text-muted-foreground">
-                Placed {new Date(order.created_at).toLocaleString()}
-              </span>
-              {order.status === "pending" ? (
-                <CancelOrderButton orderId={order.id} />
-              ) : null}
-            </div>
-
             <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
               <div className="flex flex-col gap-6">
                 <div className="rounded-lg border">
@@ -97,23 +82,51 @@ function OrderDetail() {
                   </Table>
                 </div>
 
-                {order.status === "refund_requested" ? (
-                  <section
-                    aria-label="Refund notice"
-                    className="flex flex-col gap-2 rounded-lg border p-4"
-                  >
-                    <Badge variant="secondary" className="self-start">
-                      Refund under review
-                    </Badge>
-                    <p className="text-sm text-muted-foreground">
-                      {requestedAt
-                        ? `Requested ${new Date(requestedAt).toLocaleString()}. `
-                        : ""}
-                      The shop is reviewing it; you can withdraw it while it is
-                      still under review.
-                    </p>
-                  </section>
-                ) : null}
+                <section
+                  aria-label="Order details meta"
+                  className="flex flex-col gap-3 rounded-lg border p-4"
+                >
+                  <dl className="flex flex-col gap-2 text-sm">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-muted-foreground">Order</dt>
+                      <dd className="font-mono text-xs">{order.id}</dd>
+                    </div>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-muted-foreground">Placed</dt>
+                      <dd>{new Date(order.created_at).toLocaleString()}</dd>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <dt className="text-muted-foreground">Status</dt>
+                      <dd>
+                        <OrderStatusBadge status={order.status} />
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {order.status === "refund_requested" ? (
+                    <section
+                      aria-label="Refund notice"
+                      className="flex flex-col gap-2 border-t pt-3"
+                    >
+                      <Badge variant="secondary" className="self-start">
+                        Refund under review
+                      </Badge>
+                      <p className="text-sm text-muted-foreground">
+                        {requestedAt
+                          ? `Requested ${new Date(requestedAt).toLocaleString()}. `
+                          : ""}
+                        The shop is reviewing it; you can withdraw it while it
+                        is still under review.
+                      </p>
+                    </section>
+                  ) : null}
+
+                  {order.status === "pending" ? (
+                    <div className="border-t pt-3">
+                      <CancelOrderButton orderId={order.id} />
+                    </div>
+                  ) : null}
+                </section>
 
                 <section
                   aria-label="Order timeline"
