@@ -54,7 +54,9 @@ def send_email(
     if settings.SMTP_PASSWORD:
         smtp_options["password"] = settings.SMTP_PASSWORD
     response = message.send(to=email_to, smtp=smtp_options)
-    logger.info(f"send email result: {response}")
+    # Log the outcome, never the SMTP response body: it is an unbounded
+    # external payload and does not belong in application logs.
+    logger.info("send email result: status=%s", getattr(response, "status_code", None))
 
 
 def generate_test_email(email_to: str) -> EmailData:

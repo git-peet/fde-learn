@@ -621,6 +621,10 @@ export type OrderAdminPublic = {
      */
     created_at: string;
     /**
+     * Demo
+     */
+    demo?: boolean;
+    /**
      * User Id
      */
     user_id: string;
@@ -673,6 +677,10 @@ export type OrderDetailPublic = {
      * Created At
      */
     created_at: string;
+    /**
+     * Demo
+     */
+    demo?: boolean;
     /**
      * Timeline
      */
@@ -750,6 +758,10 @@ export type OrderPublic = {
      * Created At
      */
     created_at: string;
+    /**
+     * Demo
+     */
+    demo?: boolean;
 };
 
 /**

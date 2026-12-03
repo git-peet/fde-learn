@@ -28,14 +28,18 @@
 set -euo pipefail
 
 MIGRATION_CHECK=0
+COVERAGE=0
 for arg in "$@"; do
     case "${arg}" in
         --migration-check)
             MIGRATION_CHECK=1
             ;;
+        --coverage)
+            COVERAGE=1
+            ;;
         *)
             printf 'test-isolated: unknown argument %s\n' "${arg}" >&2
-            printf 'usage: %s [--migration-check]\n' "$(basename "$0")" >&2
+            printf 'usage: %s [--migration-check] [--coverage]\n' "$(basename "$0")" >&2
             exit 2
             ;;
     esac
@@ -162,4 +166,11 @@ if [ "${MIGRATION_CHECK}" = "1" ]; then
     uv run alembic upgrade head
 fi
 
-uv run pytest tests/ -q
+if [ "${COVERAGE}" = "1" ]; then
+    # Uses the coverage package the project already depends on; pytest-cov is
+    # not installed, so the runner drives coverage directly.
+    uv run coverage run --source=app -m pytest tests/ -q
+    uv run coverage report --show-missing --skip-covered
+else
+    uv run pytest tests/ -q
+fi

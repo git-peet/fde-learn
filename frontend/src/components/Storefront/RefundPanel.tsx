@@ -28,9 +28,15 @@ const ELIGIBLE_STATUSES = ["paid", "shipped", "delivered"]
 interface RefundPanelProps {
   order: OrderDetailPublic
   requests: RefundRequestPublic[]
+  /** True while the request rows are still loading; the form waits for them. */
+  isLoading?: boolean
 }
 
-export default function RefundPanel({ order, requests }: RefundPanelProps) {
+export default function RefundPanel({
+  order,
+  requests,
+  isLoading = false,
+}: RefundPanelProps) {
   const [note, setNote] = useState("")
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -166,7 +172,7 @@ export default function RefundPanel({ order, requests }: RefundPanelProps) {
           <Button
             type="button"
             className="self-start"
-            disabled={request.isPending}
+            disabled={request.isPending || isLoading}
             onClick={() => request.mutate()}
           >
             Request refund

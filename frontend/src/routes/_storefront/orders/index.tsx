@@ -6,6 +6,7 @@ import { OrdersService } from "@/client"
 import { QueryState } from "@/components/Common/QueryState"
 import OrderStatusBadge from "@/components/Storefront/OrderStatusBadge"
 import { formatPriceCents } from "@/components/Storefront/ProductCard"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -108,7 +109,17 @@ function OrderList() {
                     {order.id.slice(0, 8)}
                   </TableCell>
                   <TableCell>
-                    <OrderStatusBadge status={order.status} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <OrderStatusBadge status={order.status} />
+                      {order.demo ? (
+                        <Badge
+                          variant="outline"
+                          title="Created by the demo seed"
+                        >
+                          Demo data
+                        </Badge>
+                      ) : null}
+                    </div>
                   </TableCell>
                   <TableCell className="tabular-nums">
                     {formatPriceCents(order.total_cents)}

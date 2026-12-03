@@ -112,15 +112,19 @@ jobs:
         working-directory: backend
       - name: Start PostgreSQL
         run: docker compose up -d db --wait
-      - name: Run the isolated backend suite
+      - name: Run the isolated backend suite with coverage
         run: |
           set +e
-          bash backend/scripts/test-isolated.sh 2>&1 | tee backend-tests.log
+          bash backend/scripts/test-isolated.sh --coverage 2>&1 | tee backend-tests.log
           status="${PIPESTATUS[0]}"
           set -e
           echo "test-isolated exit: ${status}"
       - name: Gate the result against the baseline
         run: python3 scripts/check-baseline.py backend --log backend-tests.log
+      - name: Gate coverage
+        run: |
+          cd backend
+          uv run coverage report --fail-under=90
       - name: Upload the log on failure
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

@@ -3,6 +3,7 @@
 import uuid
 from datetime import datetime
 
+from pydantic import model_validator
 from sqlmodel import Field, SQLModel
 
 
@@ -56,6 +57,15 @@ class OrderPublic(SQLModel):
     shipping_address: ShippingAddressPublic
     items: list[OrderItemPublic]
     created_at: datetime
+    # Set for orders the opt-in demo seed created. Derived from the demo
+    # idempotency keys rather than stored, so no schema change is needed.
+    demo: bool = False
+    idempotency_key: str = Field(default="", exclude=True)
+
+    @model_validator(mode="after")
+    def _mark_demo(self) -> "OrderPublic":
+        self.demo = self.idempotency_key.startswith("demo-")
+        return self
 
 
 class OrderTimelineEntryPublic(SQLModel):

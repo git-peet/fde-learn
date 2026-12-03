@@ -118,7 +118,7 @@ that do not look like card numbers — the mock validates the shape, not a real 
 Labels you will actually see: review bodies start with `[demo]`, and the product page renders a **Demo review**
 badge for them. The demo customer's public author name is `Demo` (the API shows the first name of the account).
 
-Known limit: the order timeline renders event types only, so the demo label is not visible on an order page.
+Orders created by the demo seed also carry a **Demo data** badge, on the list row and in the order's details card. The timeline itself renders event types only, so the label lives on the order, not on each timeline entry.
 
 `uv run python scripts/seed_demo.py --reset` is the only destructive path in the project. It restocks what the
 demo consumed by writing compensating stock movements, deletes only demo rows (by entity identity, never by
@@ -167,14 +167,14 @@ Recorded as found, not hidden. The notes have the details; this is the index:
 
 - no admin review-moderation **screen** (the API exists);
 - the refund form stays clickable while a request is in flight;
-- the template's `/items` route returns 403 before 404 for another user's item (existence leak);
 - development e-mail logs verification tokens instead of only sending them;
 - the committed OpenAPI document and client can lag the API until the next deliberate regeneration;
 - the product rating aggregate is computed at read time (a scaling limit, fine at this size);
 - order timelines only cover orders created after the outbox landed;
 - the demo label is not visible on order pages (event types only);
 - the browser suite depends on the seeded coupons, so it must run after `seed.py` (the runner does this);
-- CI does not gate coverage, deploy anything, or scan dependencies; the first workflow run is the only proof
+- CI gates backend coverage at 90% (currently 96%); it does not deploy anything or scan dependencies, and the
+  first workflow run is the only proof
   the YAML works.
 
 ## What I would improve

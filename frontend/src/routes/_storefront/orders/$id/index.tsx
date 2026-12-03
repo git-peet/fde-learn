@@ -9,6 +9,7 @@ import OrderTimeline from "@/components/Storefront/OrderTimeline"
 import { formatPriceCents } from "@/components/Storefront/ProductCard"
 import RefundPanel from "@/components/Storefront/RefundPanel"
 import ReviewForm from "@/components/Storefront/ReviewForm"
+import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -144,8 +145,16 @@ function OrderDetail() {
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <dt className="text-muted-foreground">Status</dt>
-                      <dd>
+                      <dd className="flex items-center gap-2">
                         <OrderStatusBadge status={order.status} />
+                        {order.demo ? (
+                          <Badge
+                            variant="outline"
+                            title="Created by the demo seed"
+                          >
+                            Demo data
+                          </Badge>
+                        ) : null}
                       </dd>
                     </div>
                   </dl>
@@ -184,7 +193,11 @@ function OrderDetail() {
                   <OrderTimeline entries={order.timeline} />
                 </section>
 
-                <RefundPanel order={order} requests={requests} />
+                <RefundPanel
+                  order={order}
+                  requests={requests}
+                  isLoading={refundsQuery.isPending}
+                />
               </div>
 
               <div className="flex flex-col gap-4">

@@ -64,6 +64,17 @@ CREATED=0
 BACKEND_PID=""
 FRONTEND_PID=""
 
+# A stack already listening on our ports means the specs would silently test a
+# different database than the one this runner just created. Refuse to start.
+port_owner() {
+    ss -ltnp 2>/dev/null | awk -v p=":$1" '$4 ~ p"$" {print $0}' | head -1
+}
+
+for port in "${BACKEND_PORT}" "${FRONTEND_PORT}"; do
+    owner="$(port_owner "${port}")"
+    [ -z "${owner}" ] || refuse "port ${port} is already in use - stop that stack first (${owner})"
+done
+
 manage_database() {
     ISOLATED_MODE="$1" \
     ISOLATED_BASE_URL="${BASE_URL}" \
