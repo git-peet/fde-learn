@@ -46,6 +46,9 @@ class ReviewModeration(SQLModel):
     _strip_reason = field_validator("reason")(_strip_required)
 
 
+DEMO_BODY_PREFIX = "[demo]"
+
+
 class ReviewPublic(SQLModel):
     id: uuid.UUID
     order_item_id: uuid.UUID
@@ -54,6 +57,8 @@ class ReviewPublic(SQLModel):
     body: str
     author_name: str
     hidden_at: datetime | None = None
+    # A simulated review from the opt-in demo seed; labelled wherever it shows.
+    demo: bool = False
     created_at: datetime
     updated_at: datetime
 

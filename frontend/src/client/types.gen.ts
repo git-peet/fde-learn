@@ -1270,6 +1270,10 @@ export type ReviewPublic = {
      */
     hidden_at?: string | null;
     /**
+     * Demo
+     */
+    demo?: boolean;
+    /**
      * Created At
      */
     created_at: string;
@@ -2924,9 +2928,31 @@ export type reviewsEditReviewResponse = reviewsEditReviewResponses[keyof reviews
 export type reviewsReadMyReviewsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Skip
+         *
+         * Rows to skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         *
+         * Rows to return
+         */
+        limit?: number;
+    };
     url: '/api/v1/reviews/mine';
 };
+
+export type reviewsReadMyReviewsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reviewsReadMyReviewsError = reviewsReadMyReviewsErrors[keyof reviewsReadMyReviewsErrors];
 
 export type reviewsReadMyReviewsResponses = {
     /**

@@ -5,9 +5,10 @@ Why handwritten: this project does not depend on Faker (see
 justified. Content is therefore built from per-product fact sets plus a
 seeded choice of extra sentences, so every run produces the same catalogue.
 
-Idempotency is by slug: existing categories and products are left untouched and
-counted as skipped, so running the script twice never duplicates a row and never
-overwrites an admin's edits.
+Idempotency is by slug (products and categories) and by code (coupons): existing
+rows are left untouched and counted as skipped, so running the script twice never
+duplicates a row and never overwrites an admin's edits. Coupons are seeded here
+so the disposable e2e runner no longer has to create them ad hoc.
 
 Safety: ``main()`` refuses to run unless the connected database name contains
 ``_test_``. The app database cannot be seeded by accident.
@@ -28,11 +29,24 @@ from urllib.parse import urlsplit
 from sqlmodel import Session, col, select
 
 from app.catalog.models import Category, Product, StockMovement
+from app.shop.models import Coupon
 from app.core.config import settings
 from app.core.db import engine
 
 SEED = 20260101
 OPENING_STOCK_REASON = "opening_stock"
+
+# Deterministic demo coupons. E2E10 is the code the browser specs use; moving it
+# here (P5.3) is why scripts/e2e-disposable.sh no longer creates it ad hoc.
+COUPONS: tuple[dict[str, object], ...] = (
+    {"code": "E2E10", "discount_type": "percent", "percent_off": 10},
+    {
+        "code": "WELCOME10",
+        "discount_type": "percent",
+        "percent_off": 10,
+        "max_uses": 100,
+    },
+)
 MIN_PRICE_CENTS = 500
 MAX_PRICE_CENTS = 40_000
 MIN_DESCRIPTION_WORDS = 80
@@ -544,6 +558,8 @@ class SeedReport:
     created_products: int
     skipped_products: int
     created_movements: int
+    created_coupons: int = 0
+    skipped_coupons: int = 0
 
 
 def _word_count(text: str) -> int:
@@ -660,6 +676,23 @@ def seed_catalogue(session: Session) -> SeedReport:
             )
             created_movements += 1
 
+    created_coupons = 0
+    for spec in COUPONS:
+        code = str(spec["code"])
+        existing = session.exec(select(Coupon).where(col(Coupon.code) == code)).first()
+        if existing is not None:
+            continue
+        session.add(
+            Coupon(
+                code=code,
+                discount_type=str(spec["discount_type"]),
+                percent_off=spec.get("percent_off"),  # type: ignore[arg-type]
+                amount_off_cents=spec.get("amount_off_cents"),  # type: ignore[arg-type]
+                max_uses=spec.get("max_uses"),  # type: ignore[arg-type]
+            )
+        )
+        created_coupons += 1
+
     session.commit()
 
     return SeedReport(
@@ -668,6 +701,8 @@ def seed_catalogue(session: Session) -> SeedReport:
         created_products=created_products,
         skipped_products=len(catalogue.products) - created_products,
         created_movements=created_movements,
+        created_coupons=created_coupons,
+        skipped_coupons=len(COUPONS) - created_coupons,
     )
 
 
@@ -690,7 +725,9 @@ def main() -> int:
         f"skipped={report.skipped_categories}; "
         f"products created={report.created_products} "
         f"skipped={report.skipped_products}; "
-        f"movements created={report.created_movements}"
+        f"movements created={report.created_movements}; "
+        f"coupons created={report.created_coupons} "
+        f"skipped={report.skipped_coupons}"
     )
     return 0
 

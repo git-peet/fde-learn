@@ -17,7 +17,7 @@ from app.models import User, get_datetime_utc
 from app.orders.models import ORDER_STATUS_DELIVERED, Order, OrderItem
 from app.orders.state import CheckoutConflict
 from app.reviews.models import Review
-from app.reviews.schemas import ReviewPublic
+from app.reviews.schemas import DEMO_BODY_PREFIX, ReviewPublic
 
 AUDIT_ACTION_REVIEW_HIDDEN = "review_hidden"
 AUDIT_ACTION_REVIEW_UNHIDDEN = "review_unhidden"
@@ -47,6 +47,7 @@ def review_payload(session: Session, review: Review) -> ReviewPublic:
             user.full_name if user is not None and user.full_name else ""
         ),
         hidden_at=review.hidden_at,
+        demo=review.body.startswith(DEMO_BODY_PREFIX),
         created_at=review.created_at,
         updated_at=review.updated_at,
     )

@@ -143,25 +143,6 @@ DATABASE_URL="${E2E_URL}" FASTAPI_ENV=development uv run alembic upgrade head
 DATABASE_URL="${E2E_URL}" FASTAPI_ENV=development uv run python app/initial_data.py
 DATABASE_URL="${E2E_URL}" FASTAPI_ENV=development uv run python scripts/seed.py
 
-# One deterministic coupon for the cart UI spec. The seed deliberately does not
-# create coupons; P5.3 owns seed data.
-DATABASE_URL="${E2E_URL}" FASTAPI_ENV=development uv run python - <<'PYEOF'
-from sqlalchemy import select
-from sqlmodel import Session
-
-from app.core.db import engine
-from app.shop.models import Coupon
-
-with Session(engine) as session:
-    existing = session.exec(select(Coupon).where(Coupon.code == "E2E10")).first()
-    if existing is None:
-        session.add(
-            Coupon(code="E2E10", discount_type="percent", percent_off=10)
-        )
-        session.commit()
-        print("e2e: created coupon E2E10")
-PYEOF
-
 printf 'e2e: starting backend on %s\n' "${BACKEND_ORIGIN}"
 DATABASE_URL="${E2E_URL}" \
 FASTAPI_ENV=development \

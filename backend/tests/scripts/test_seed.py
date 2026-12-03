@@ -16,8 +16,10 @@ from sqlmodel import Session, col, delete, func, select
 
 from app.catalog.models import Category, Product, StockMovement
 from app.catalog.schemas import SLUG_PATTERN
+from app.shop.models import Cart, CartItem, Coupon
 from scripts.seed import (
     CATEGORIES,
+    COUPONS,
     MAX_DESCRIPTION_WORDS,
     MAX_PRICE_CENTS,
     MIN_DESCRIPTION_WORDS,
@@ -30,6 +32,7 @@ from scripts.seed import (
     seed_catalogue,
 )
 
+SEEDED_COUPON_CODES = tuple(str(spec["code"]) for spec in COUPONS)
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 CATEGORY_SLUGS = [slug for slug, _ in CATEGORIES]
 PRODUCT_SLUGS = [spec.slug for spec in PRODUCTS]
@@ -45,14 +48,18 @@ def clear_seeded_rows(session: Session) -> None:
     )
     if product_ids:
         session.exec(
-            delete(StockMovement).where(
-                col(StockMovement.product_id).in_(product_ids)
-            )
+            delete(StockMovement).where(col(StockMovement.product_id).in_(product_ids))
         )
         session.commit()
         session.exec(delete(Product).where(col(Product.id).in_(product_ids)))
         session.commit()
     session.exec(delete(Category).where(col(Category.slug).in_(CATEGORY_SLUGS)))
+    session.commit()
+    # Coupons are seeded too (P5.3), and a cart may reference one.
+    session.exec(delete(CartItem))
+    session.exec(delete(Cart))
+    session.commit()
+    session.exec(delete(Coupon).where(col(Coupon.code).in_(SEEDED_COUPON_CODES)))
     session.commit()
 
 
@@ -171,6 +178,8 @@ def test_first_run_seeds_the_catalogue(catalogue_session: Session) -> None:
         created_products=30,
         skipped_products=0,
         created_movements=EXPECTED_MOVEMENTS,
+        created_coupons=2,
+        skipped_coupons=0,
     )
     assert seeded_counts(catalogue_session) == (6, 30, EXPECTED_MOVEMENTS)
 
@@ -202,9 +211,7 @@ def test_seeded_products_and_movements_match_the_payload(
     assert zero_stock.stock_qty == 0
     assert (
         catalogue_session.exec(
-            select(StockMovement).where(
-                col(StockMovement.product_id) == zero_stock.id
-            )
+            select(StockMovement).where(col(StockMovement.product_id) == zero_stock.id)
         ).first()
         is None
     )
@@ -227,6 +234,8 @@ def test_second_run_is_idempotent(catalogue_session: Session) -> None:
     assert second.created_movements == 0
     assert second.skipped_categories == 6
     assert second.skipped_products == 30
+    assert second.created_coupons == 0
+    assert second.skipped_coupons == 2
     assert first.created_movements == EXPECTED_MOVEMENTS
 
     catalogue_session.expire_all()
@@ -247,11 +256,13 @@ def test_cli_seeds_and_then_reports_nothing_new(
     assert first.returncode == 0, first.stderr
     assert "categories created=6 skipped=0" in first.stdout
     assert "products created=30 skipped=0" in first.stdout
+    assert "coupons created=2 skipped=0" in first.stdout
     assert f"movements created={EXPECTED_MOVEMENTS}" in first.stdout
 
     second = run_seed_cli()
     assert second.returncode == 0, second.stderr
     assert "products created=0 skipped=30" in second.stdout
+    assert "coupons created=0 skipped=2" in second.stdout
     assert "movements created=0" in second.stdout
 
     assert seeded_counts(catalogue_session) == (6, 30, EXPECTED_MOVEMENTS)
